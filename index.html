@@ -95,6 +95,19 @@
         .save-bar .btn { min-width: 160px; }
 
         .search-actions { display: flex; gap: 8px; justify-content: flex-end; }
+        .search-input { display: block; width: 100%; min-height: 46px; margin-bottom: 12px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-soft); color: var(--text); font-size: .95rem; outline: none; }
+        .search-input:focus { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(15,118,110,.12); background: white; }
+        .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+        .chip { min-height: 40px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; background: white; color: var(--muted); font-size: .84rem; font-weight: 800; cursor: pointer; transition: background .2s, color .2s, border-color .2s; }
+        .chip:hover { color: var(--primary); background: var(--surface-soft); }
+        .chip.is-active { background: var(--primary); border-color: var(--primary); color: white; }
+        .filter-line { display: flex; gap: 10px; align-items: flex-end; margin-bottom: 14px; }
+        .filter-line .field { flex: 1; }
+        .filter-line .chip { min-height: 46px; flex: none; }
+        .calendar-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; margin-top: 14px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: white; color: var(--text); font-size: .86rem; font-weight: 800; cursor: pointer; }
+        .calendar-toggle .chev { transition: transform .2s; }
+        .calendar-toggle[aria-expanded="true"] .chev { transform: rotate(180deg); }
+        .day-heading { margin: 18px 2px 8px; font-size: .8rem; font-weight: 800; color: var(--muted); }
         .report-calendar { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; }
         .calendar-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
         .calendar-head strong { font-size: .9rem; }
@@ -115,9 +128,6 @@
         /* Entry cards */
         .entry-card { position: relative; z-index: 0; background: var(--surface-soft); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; margin-bottom: 10px; animation: rise .3s ease both; }
         .entry-card:has(.card-menu.is-open) { z-index: 40; }
-        .absence-form { margin-bottom: 16px; padding: 0; }
-        .absence-form summary { cursor: pointer; padding: 16px 20px; font-size: .92rem; font-weight: 800; color: var(--primary-dark); min-height: 52px; display: flex; align-items: center; }
-        .absence-form-body { padding: 0 20px 20px; }
         .entry-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 9px; }
         .entry-meta { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
         .entry-garden { font-size: .85rem; font-weight: 800; color: var(--primary-dark); }
@@ -229,9 +239,19 @@
             <!-- View: capture -->
             <section id="view-capture" class="view is-active">
                 <div class="card">
+                    <div class="chip-row" id="kind-chips" role="group" aria-label="סוג רישום">
+                        <button type="button" class="chip" data-kind="report">דיווח</button>
+                        <button type="button" class="chip" data-kind="חופשה">חופשה</button>
+                        <button type="button" class="chip" data-kind="מחלה">מחלה</button>
+                    </div>
+                    <div id="report-fields">
                     <div class="field-row">
                         <label class="field"><span>גן</span><select id="entry-garden"></select></label>
                         <label class="field"><span>תאריך</span><input type="date" id="entry-date"></label>
+                    </div>
+                    <div class="chip-row" id="date-chips" role="group" aria-label="תאריך מהיר">
+                        <button type="button" class="chip" data-offset="0">היום</button>
+                        <button type="button" class="chip" data-offset="-1">אתמול</button>
                     </div>
                     <div class="composer">
                         <textarea id="entry-text" placeholder="מה לתעד היום? אפשר גם להקליט..."></textarea>
@@ -241,38 +261,47 @@
                         <span>פעילויות</span>
                     </div>
                     <div id="activity-picker" class="activity-picker"></div>
+                    </div>
+                    <div id="absence-fields" hidden>
+                        <div class="field-row">
+                            <label class="field"><span>מתאריך</span><input type="date" id="absence-from"></label>
+                            <label class="field"><span>עד תאריך</span><input type="date" id="absence-to"></label>
+                        </div>
+                        <label class="field"><span>הערה (לא חובה)</span><input type="text" id="absence-note" maxlength="500" placeholder="למשל: נסיעה משפחתית"></label>
+                    </div>
                 </div>
                 <div class="save-bar">
                     <button id="cancel-edit-btn" class="btn-secondary btn-cancel" onclick="cancelEdit()">ביטול עריכה</button>
-                    <button id="save-btn" class="btn" onclick="saveEntry()">שמור עדכון</button>
+                    <button id="save-btn" class="btn" onclick="saveEntry()" title="Ctrl/⌘ + Enter">שמור עדכון</button>
                 </div>
             </section>
 
             <!-- View: reports -->
             <section id="view-reports" class="view">
                 <div class="card">
-                    <div class="field-row">
-                        <label class="field"><span>גן</span><select id="filter-garden"></select></label>
-                        <label class="field"><span>תקופה</span>
-                            <select id="filter-range">
-                                <option value="month">החודש הנוכחי</option>
-                                <option value="week">7 הימים האחרונים</option>
-                                <option value="today">היום</option>
-                                <option value="all">הכל</option>
-                                <option value="custom">טווח מותאם</option>
-                            </select>
-                        </label>
+                    <input type="search" id="filter-keywords" class="search-input" aria-label="חיפוש בדיווחים" placeholder="חיפוש בדיווחים: פגישה, הורים, חצר...">
+                    <div class="chip-row" id="range-chips" role="group" aria-label="תקופה">
+                        <button type="button" class="chip" data-range="month">החודש</button>
+                        <button type="button" class="chip" data-range="week">7 ימים</button>
+                        <button type="button" class="chip" data-range="today">היום</button>
+                        <button type="button" class="chip" data-range="all">הכל</button>
+                        <button type="button" class="chip" data-range="custom">טווח מותאם</button>
                     </div>
+                    <input type="hidden" id="filter-range" value="month">
                     <div class="field-row" id="custom-range" style="display: none;">
                         <label class="field"><span>מתאריך</span><input type="date" id="filter-from"></label>
                         <label class="field"><span>עד תאריך</span><input type="date" id="filter-to"></label>
                     </div>
-                    <label class="field" style="margin-bottom: 14px;"><span>מילות חיפוש</span><input type="search" id="filter-keywords" placeholder="למשל: פגישה הורים חצר"></label>
+                    <div class="filter-line">
+                        <label class="field"><span>גן</span><select id="filter-garden"></select></label>
+                        <button type="button" class="chip" id="filter-unreported" aria-pressed="false">טרם דווחו</button>
+                    </div>
                     <div class="search-actions">
                         <button id="manage-gardens" class="btn-secondary" type="button">ניהול גנים</button>
-                        <button id="clear-report-filters" class="btn-secondary" type="button">נקה חיפוש</button>
+                        <button id="clear-report-filters" class="btn-secondary" type="button">נקה סינון</button>
                     </div>
-                    <div class="report-calendar">
+                    <button type="button" class="calendar-toggle" id="calendar-toggle" aria-expanded="true" aria-controls="report-calendar-wrap"><span>📅 לוח שנה</span><span class="chev" aria-hidden="true">▾</span></button>
+                    <div class="report-calendar" id="report-calendar-wrap">
                         <div class="calendar-head">
                             <strong id="calendar-month-label"></strong>
                             <div class="calendar-nav">
@@ -284,26 +313,6 @@
                         <div id="calendar-legend" class="activity-legend"></div>
                     </div>
                 </div>
-                <details class="card absence-form" id="absence-panel">
-                    <summary>+ הוספת חופשה / מחלה</summary>
-                    <div class="absence-form-body">
-                        <div class="field-row">
-                            <label class="field"><span>סוג היעדרות</span>
-                                <select id="absence-type">
-                                    <option value="חופשה">חופשה</option>
-                                    <option value="מחלה">מחלה</option>
-                                </select>
-                            </label>
-                            <label class="field"><span>הערה (לא חובה)</span><input type="text" id="absence-note" maxlength="500" placeholder="הערה"></label>
-                            <label class="field"><span>מתאריך</span><input type="date" id="absence-from"></label>
-                            <label class="field"><span>עד תאריך</span><input type="date" id="absence-to"></label>
-                        </div>
-                        <div class="save-bar">
-                            <button id="cancel-absence-btn" class="btn-secondary btn-cancel" type="button">ביטול עריכה</button>
-                            <button id="save-absence-btn" class="btn" type="button">שמור היעדרות</button>
-                        </div>
-                    </div>
-                </details>
                 <div id="reports-results"></div>
             </section>
             <section id="view-gantt" class="view" aria-label="גאנט למדריכה"></section>
@@ -346,7 +355,7 @@
 
         const ATTENDANCE_SHEET_NAME = 'דוח נוכחות';
         const ABSENCES_SHEET_NAME = 'יומן היעדרויות';
-        const ABSENCE_COLOR = '#be123c';
+        const ABSENCE_COLOR = '#475569';
         const ATTENDANCE_CATEGORIES = ['מעטפת מקצועית', 'עבודה עם הורים וגמישות', 'מילוי טפסים', 'פיתוח תכנים', 'הכשרה ופיתוח צוותים', 'ממשקים וניהול'];
         const DRAFT_KEY = 'yoman_draft';
 
@@ -361,6 +370,9 @@
         let editingEntry = null;
         let editingGarden = null;
         let editingAbsence = null;
+        let entryKind = 'report';
+        let onlyUnreported = false;
+        const LAST_GARDEN_KEY = 'yoman_last_garden';
         let activeMicButtonId = 'mic-btn';
         let pendingDraftGarden = null;
         let calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
@@ -381,15 +393,44 @@
                 btn.addEventListener('click', () => setView(btn.dataset.view));
             });
             document.getElementById('filter-garden').addEventListener('change', renderReports);
-            document.getElementById('save-absence-btn').addEventListener('click', saveAbsence);
-            document.getElementById('cancel-absence-btn').addEventListener('click', cancelAbsenceEdit);
+            document.querySelectorAll('#kind-chips .chip').forEach(chip => chip.addEventListener('click', () => {
+                if (!editingEntry && !editingAbsence) setEntryKind(chip.dataset.kind);
+            }));
+            document.getElementById('absence-from').addEventListener('change', event => {
+                const to = document.getElementById('absence-to');
+                if (!to.value || to.value < event.target.value) to.value = event.target.value;
+            });
+            resetAbsenceForm();
+            setEntryKind('report');
             document.getElementById('clear-report-filters').addEventListener('click', clearReportFilters);
             document.getElementById('calendar-prev').addEventListener('click', () => changeCalendarMonth(-1));
             document.getElementById('calendar-next').addEventListener('click', () => changeCalendarMonth(1));
-            document.getElementById('filter-range').addEventListener('change', () => {
-                const isCustom = document.getElementById('filter-range').value === 'custom';
-                document.getElementById('custom-range').style.display = isCustom ? 'grid' : 'none';
+            document.querySelectorAll('#range-chips .chip').forEach(chip => chip.addEventListener('click', () => {
+                document.getElementById('filter-range').value = chip.dataset.range;
                 renderReports();
+            }));
+            document.getElementById('filter-unreported').addEventListener('click', () => {
+                onlyUnreported = !onlyUnreported;
+                renderReports();
+            });
+            document.getElementById('calendar-toggle').addEventListener('click', () => {
+                const wrap = document.getElementById('report-calendar-wrap');
+                wrap.hidden = !wrap.hidden;
+                document.getElementById('calendar-toggle').setAttribute('aria-expanded', String(!wrap.hidden));
+            });
+            document.querySelectorAll('#date-chips .chip').forEach(chip => chip.addEventListener('click', () => {
+                document.getElementById('entry-date').value = dateOffsetIso(Number(chip.dataset.offset));
+                document.getElementById('entry-date').dispatchEvent(new Event('input'));
+            }));
+            document.getElementById('entry-date').addEventListener('input', syncDateChips);
+            document.getElementById('entry-garden').addEventListener('change', event => {
+                if (event.target.value) localStorage.setItem(LAST_GARDEN_KEY, event.target.value);
+            });
+            document.getElementById('entry-text').addEventListener('keydown', event => {
+                if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+                    event.preventDefault();
+                    saveEntry();
+                }
             });
             ['filter-from', 'filter-to'].forEach(id => {
                 document.getElementById(id).addEventListener('change', renderReports);
@@ -412,6 +453,47 @@
             });
             renderActivityPicker();
             restoreDraft();
+            syncDateChips();
+        }
+
+        function dateOffsetIso(offset) {
+            const date = new Date();
+            date.setDate(date.getDate() + offset);
+            return toIsoDate(date);
+        }
+
+        function syncDateChips() {
+            const value = document.getElementById('entry-date').value;
+            document.querySelectorAll('#date-chips .chip').forEach(chip => {
+                const isActive = dateOffsetIso(Number(chip.dataset.offset)) === value;
+                chip.classList.toggle('is-active', isActive);
+                chip.setAttribute('aria-pressed', String(isActive));
+            });
+        }
+
+        function syncFilterControls() {
+            const mode = document.getElementById('filter-range').value;
+            document.querySelectorAll('#range-chips .chip').forEach(chip => {
+                const isActive = chip.dataset.range === mode;
+                chip.classList.toggle('is-active', isActive);
+                chip.setAttribute('aria-pressed', String(isActive));
+            });
+            document.getElementById('custom-range').style.display = mode === 'custom' ? 'grid' : 'none';
+            const unreportedChip = document.getElementById('filter-unreported');
+            unreportedChip.classList.toggle('is-active', onlyUnreported);
+            unreportedChip.setAttribute('aria-pressed', String(onlyUnreported));
+        }
+
+        function formatDayHeading(date) {
+            const yesterday = new Date();
+            yesterday.setDate(yesterday.getDate() - 1);
+            if (date === toIsoDate(new Date())) return 'היום';
+            if (date === toIsoDate(yesterday)) return 'אתמול';
+            const parsed = new Date(`${date}T12:00:00`);
+            if (Number.isNaN(parsed.getTime())) return date;
+            const options = { weekday: 'long', day: 'numeric', month: 'long' };
+            if (parsed.getFullYear() !== new Date().getFullYear()) options.year = 'numeric';
+            return parsed.toLocaleDateString('he-IL', options);
         }
 
         function setView(view) {
@@ -488,6 +570,7 @@
                 if (!draft) return;
                 document.getElementById('entry-text').value = draft.text || '';
                 if (draft.date) document.getElementById('entry-date').value = draft.date;
+                syncDateChips();
                 pendingDraftGarden = draft.garden || null;
                 selectedActivities = Array.isArray(draft.activities) ? draft.activities : [];
                 renderActivityPicker();
@@ -531,6 +614,10 @@
             const previous = select.value;
             select.innerHTML = appData.kindergartens.map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('');
             if (previous && appData.kindergartens.includes(previous)) select.value = previous;
+            else {
+                const last = localStorage.getItem(LAST_GARDEN_KEY);
+                if (last && appData.kindergartens.includes(last)) select.value = last;
+            }
             // The draft's garden can only be applied once the garden list has loaded.
             if (appData.kindergartens.length && pendingDraftGarden !== null) {
                 if (appData.kindergartens.includes(pendingDraftGarden)) select.value = pendingDraftGarden;
@@ -849,7 +936,7 @@
 
         function setWriteInProgress(isBusy) {
             writeInProgress = isBusy;
-            ['save-btn', 'cancel-edit-btn', 'add-btn', 'save-absence-btn', 'cancel-absence-btn'].forEach(id => {
+            ['save-btn', 'cancel-edit-btn', 'add-btn'].forEach(id => {
                 const button = document.getElementById(id);
                 if (button) button.disabled = isBusy;
             });
@@ -914,7 +1001,7 @@
             document.getElementById('filter-from').value = '';
             document.getElementById('filter-to').value = '';
             document.getElementById('filter-keywords').value = '';
-            document.getElementById('custom-range').style.display = 'none';
+            onlyUnreported = false;
             calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
             renderReports();
         }
@@ -989,6 +1076,7 @@
                     const dot = document.createElement('span');
                     dot.className = 'calendar-dot';
                     dot.style.backgroundColor = ABSENCE_COLOR;
+                    dot.style.borderRadius = '2px';
                     dot.title = 'חופשה / מחלה';
                     dots.appendChild(dot);
                 }
@@ -996,8 +1084,8 @@
                     document.getElementById('filter-range').value = 'custom';
                     document.getElementById('filter-from').value = date;
                     document.getElementById('filter-to').value = date;
-                    document.getElementById('custom-range').style.display = 'grid';
                     renderReports();
+                    document.getElementById('reports-results').scrollIntoView({ behavior: 'smooth', block: 'start' });
                 };
                 calendar.appendChild(dayButton);
             }
@@ -1013,12 +1101,13 @@
             if (appData.absences.length) {
                 const item = document.createElement('span');
                 item.className = 'activity-legend-item';
-                item.innerHTML = `<span class="activity-legend-dot" style="background:${ABSENCE_COLOR}"></span>חופשה / מחלה`;
+                item.innerHTML = `<span class="activity-legend-dot" style="background:${ABSENCE_COLOR};border-radius:2px"></span>חופשה / מחלה`;
                 legend.appendChild(item);
             }
         }
 
         function renderReports() {
+            syncFilterControls();
             renderFilterGardenSelect();
             renderReportCalendar();
             const results = document.getElementById('reports-results');
@@ -1037,6 +1126,7 @@
             gardens.forEach(garden => {
                 (appData.entries[garden] || []).forEach(entry => {
                     if (range && (entry.date < range.from || entry.date > range.to)) return;
+                    if (onlyUnreported && entry.reported) return;
                     const searchableText = `${entry.text || ''} ${entry.activity || ''}`.toLocaleLowerCase('he');
                     if (!keywords.every(keyword => searchableText.includes(keyword))) return;
                     matches.push({ garden, entry });
@@ -1044,6 +1134,7 @@
             });
             // Absences belong to no garden, so the garden filter never hides them.
             appData.absences.forEach(absence => {
+                if (onlyUnreported) return;
                 if (range && (absence.to < range.from || absence.from > range.to)) return;
                 const searchableText = `${absence.type} ${absence.note || ''}`.toLocaleLowerCase('he');
                 if (!keywords.every(keyword => searchableText.includes(keyword))) return;
@@ -1052,7 +1143,9 @@
             matches.sort((a, b) => b.entry.date.localeCompare(a.entry.date) || (b.entry.rowNumber || 0) - (a.entry.rowNumber || 0));
 
             if (matches.length === 0) {
-                results.innerHTML = '<div class="empty-state"><div class="empty-state-ico">📭</div><div class="empty-state-title">אין דיווחים להצגה</div><div class="empty-state-text">נסה לשנות את הגן או את התקופה.</div></div>';
+                results.innerHTML = onlyUnreported
+                    ? '<div class="empty-state"><div class="empty-state-ico">✅</div><div class="empty-state-title">הכל דווח</div><div class="empty-state-text">אין דיווחים שממתינים לדיווח בתקופה הנבחרת.</div></div>'
+                    : '<div class="empty-state"><div class="empty-state-ico">📭</div><div class="empty-state-title">אין דיווחים להצגה</div><div class="empty-state-text">נסה לשנות את הגן או את התקופה.</div></div>';
                 return;
             }
 
@@ -1061,9 +1154,20 @@
             const summary = document.createElement('div');
             summary.className = 'muted-note';
             summary.style.marginBottom = '10px';
-            summary.textContent = `${formatEntryCount(matches.length)} · ${scope} · ${period}${keywords.length ? ` · מילות חיפוש: ${keywords.join(', ')}` : ''}`;
+            const pending = matches.filter(item => !item.absence && !item.entry.reported).length;
+            summary.textContent = `${formatEntryCount(matches.length)}${pending && !onlyUnreported ? ` · ${pending} טרם דווחו` : ''} · ${scope} · ${period}${keywords.length ? ` · מילות חיפוש: ${keywords.join(', ')}` : ''}`;
             results.appendChild(summary);
-            matches.forEach(({ garden, entry, absence }) => results.appendChild(absence ? buildAbsenceCard(absence) : buildEntryCard(garden, entry, !gardenFilter)));
+            let lastDate = null;
+            matches.forEach(({ garden, entry, absence }) => {
+                if (entry.date !== lastDate) {
+                    lastDate = entry.date;
+                    const heading = document.createElement('div');
+                    heading.className = 'day-heading';
+                    heading.textContent = formatDayHeading(entry.date);
+                    results.appendChild(heading);
+                }
+                results.appendChild(absence ? buildAbsenceCard(absence) : buildEntryCard(garden, entry, !gardenFilter));
+            });
         }
 
         function openGardensSheet() {
@@ -1121,7 +1225,7 @@
                 <div class="entry-head">
                     <div class="entry-meta">
                         ${showGarden ? `<span class="entry-garden">${escapeHtml(garden)}</span>` : ''}
-                        <span class="entry-date">${escapeHtml(formatHebrewDate(entry.date))}${entry.timestamp ? ` · ${escapeHtml(entry.timestamp)}` : ''}</span>
+                        ${entry.timestamp ? `<span class="entry-date">${escapeHtml(entry.timestamp)}</span>` : ''}
                     </div>
                     <div class="entry-actions">
                         <label class="reported-toggle${entry.reported ? ' is-on' : ''}">
@@ -1155,9 +1259,11 @@
         function openEntryForEdit(garden, entry) {
             editingEntry = entry;
             editingGarden = garden;
+            setEntryKind('report');
             renderGardenSelect();
             document.getElementById('entry-garden').value = garden;
             document.getElementById('entry-date').value = entry.date;
+            syncDateChips();
             document.getElementById('entry-text').value = entry.text;
             selectedActivities = (entry.activity || '').split(',').map(value => value.trim()).filter(Boolean);
             renderActivityPicker();
@@ -1193,25 +1299,33 @@
 
         function editAbsence(absence) {
             editingAbsence = absence;
-            document.getElementById('absence-type').value = absence.type;
+            setEntryKind(absence.type);
             document.getElementById('absence-from').value = absence.from;
             document.getElementById('absence-to').value = absence.to;
             document.getElementById('absence-note').value = absence.note;
-            document.getElementById('save-absence-btn').textContent = 'עדכן היעדרות';
-            document.getElementById('cancel-absence-btn').style.display = 'inline-flex';
-            document.getElementById('absence-panel').open = true;
-            document.getElementById('absence-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
-            document.getElementById('absence-type').focus();
+            updateEditControls();
+            setView('capture');
+            document.getElementById('absence-from').focus();
         }
 
-        function cancelAbsenceEdit() {
-            editingAbsence = null;
-            document.getElementById('absence-type').value = 'חופשה';
-            document.getElementById('absence-from').value = '';
-            document.getElementById('absence-to').value = '';
+        function resetAbsenceForm() {
+            const today = toIsoDate(new Date());
+            document.getElementById('absence-from').value = today;
+            document.getElementById('absence-to').value = today;
             document.getElementById('absence-note').value = '';
-            document.getElementById('save-absence-btn').textContent = 'שמור היעדרות';
-            document.getElementById('cancel-absence-btn').style.display = 'none';
+        }
+
+        function setEntryKind(kind) {
+            entryKind = kind;
+            const isReport = kind === 'report';
+            document.getElementById('report-fields').hidden = !isReport;
+            document.getElementById('absence-fields').hidden = isReport;
+            document.querySelectorAll('#kind-chips .chip').forEach(chip => {
+                const isActive = chip.dataset.kind === kind;
+                chip.classList.toggle('is-active', isActive);
+                chip.setAttribute('aria-pressed', String(isActive));
+            });
+            updateEditControls();
         }
 
         function absenceRowMatcher(absence) {
@@ -1235,7 +1349,7 @@
         }
 
         async function saveAbsence() {
-            const type = document.getElementById('absence-type').value;
+            const type = entryKind;
             const from = document.getElementById('absence-from').value;
             const to = document.getElementById('absence-to').value;
             const note = document.getElementById('absence-note').value.trim();
@@ -1257,9 +1371,10 @@
                     absence.rowNumber = rowNumber ?? appData.absences.reduce((max, item) => Math.max(max, item.rowNumber || 1), 1) + 1;
                     appData.absences.push(absence);
                 }
-                cancelAbsenceEdit();
-                document.getElementById('absence-panel').open = false;
-                renderReports();
+                editingAbsence = null;
+                resetAbsenceForm();
+                updateEditControls();
+                render();
                 setSyncState('ok', 'מסונכרן');
                 showToast('ההיעדרות נשמרה');
             } catch (err) {
@@ -1289,7 +1404,7 @@
                 });
                 await requireGoogleSuccess(deleteRes, 'מחיקת ההיעדרות נכשלה');
                 appData.absences = appData.absences.filter(item => item !== absence).map(item => item.rowNumber > absence.rowNumber ? { ...item, rowNumber: item.rowNumber - 1 } : item);
-                if (editingAbsence === absence) cancelAbsenceEdit();
+                if (editingAbsence === absence) cancelEdit();
                 renderReports();
                 setSyncState('ok', 'מסונכרן');
                 showToast('ההיעדרות נמחקה');
@@ -1454,6 +1569,7 @@
         }
 
         async function saveEntry() {
+            if (entryKind !== 'report') { await saveAbsence(); return; }
             const textEl = document.getElementById('entry-text');
             const text = textEl.value.trim();
             const date = document.getElementById('entry-date').value;
@@ -1503,6 +1619,7 @@
                 textEl.value = '';
                 selectedActivities = [];
                 localStorage.removeItem(DRAFT_KEY);
+                localStorage.setItem(LAST_GARDEN_KEY, gardenName);
                 render();
                 setSyncState('ok', 'מסונכרן');
                 showToast(wasEditing ? 'הדיווח עודכן' : 'הדיווח נשמר');
@@ -1561,21 +1678,30 @@
         }
 
         function cancelEdit() {
+            const wasEditingAbsence = Boolean(editingAbsence);
             editingEntry = null;
             editingGarden = null;
+            editingAbsence = null;
+            resetAbsenceForm();
             document.getElementById('entry-text').value = '';
             document.getElementById('entry-date').value = toIsoDate(new Date());
+            syncDateChips();
             selectedActivities = [];
             renderActivityPicker();
             localStorage.removeItem(DRAFT_KEY);
+            if (wasEditingAbsence) setEntryKind('report');
             updateEditControls();
         }
 
         function updateEditControls() {
+            const isEditing = Boolean(editingEntry || editingAbsence);
             const saveButton = document.getElementById('save-btn');
             const cancelButton = document.getElementById('cancel-edit-btn');
-            saveButton.innerText = editingEntry ? 'עדכן דיווח' : 'שמור עדכון';
-            cancelButton.style.display = editingEntry ? 'inline-flex' : 'none';
+            if (editingAbsence) saveButton.innerText = 'עדכן היעדרות';
+            else if (editingEntry) saveButton.innerText = 'עדכן דיווח';
+            else saveButton.innerText = entryKind === 'report' ? 'שמור עדכון' : 'שמור היעדרות';
+            cancelButton.style.display = isEditing ? 'inline-flex' : 'none';
+            document.querySelectorAll('#kind-chips .chip').forEach(chip => { chip.disabled = isEditing && !chip.classList.contains('is-active'); });
         }
 
         async function addKindergarten() {
