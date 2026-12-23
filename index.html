@@ -115,6 +115,7 @@
         /* Entry cards */
         .entry-card { position: relative; z-index: 0; background: var(--surface-soft); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; margin-bottom: 10px; animation: rise .3s ease both; }
         .entry-card:has(.card-menu.is-open) { z-index: 40; }
+        .absence-form { margin-bottom: 18px; }
         .entry-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 9px; }
         .entry-meta { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
         .entry-garden { font-size: .85rem; font-weight: 800; color: var(--primary-dark); }
@@ -219,6 +220,7 @@
         <nav class="app-nav">
             <button class="nav-btn is-active" data-view="capture"><span class="nav-ico">✍️</span>תיעוד</button>
             <button class="nav-btn" data-view="reports"><span class="nav-ico">📋</span>דיווחים</button>
+            <button class="nav-btn" data-view="absences"><span class="nav-ico"><i data-lucide="calendar-off" aria-hidden="true"></i></span>חופשה ומחלה</button>
             <button class="nav-btn" data-view="gantt"><span class="nav-ico"><i data-lucide="calendar-range" aria-hidden="true"></i></span>גאנט למדריכה</button>
         </nav>
 
@@ -283,6 +285,26 @@
                 </div>
                 <div id="reports-results"></div>
             </section>
+            <section id="view-absences" class="view">
+                <div class="card absence-form">
+                    <div class="field-row">
+                        <label class="field"><span>סוג היעדרות</span>
+                            <select id="absence-type">
+                                <option value="חופשה">חופשה</option>
+                                <option value="מחלה">מחלה</option>
+                            </select>
+                        </label>
+                        <label class="field"><span>מתאריך</span><input type="date" id="absence-from"></label>
+                        <label class="field"><span>עד תאריך</span><input type="date" id="absence-to"></label>
+                        <label class="field"><span>הערה (לא חובה)</span><input type="text" id="absence-note" maxlength="500" placeholder="הערה"></label>
+                    </div>
+                    <div class="save-bar">
+                        <button id="cancel-absence-btn" class="btn-secondary btn-cancel" type="button">ביטול עריכה</button>
+                        <button id="save-absence-btn" class="btn" type="button">שמור היעדרות</button>
+                    </div>
+                </div>
+                <div id="absences-results"></div>
+            </section>
             <section id="view-gantt" class="view" aria-label="גאנט למדריכה"></section>
         </main>
     </div>
@@ -322,10 +344,11 @@
         let spreadsheetId = localStorage.getItem('yoman_sheet_id') || null;
 
         const ATTENDANCE_SHEET_NAME = 'דוח נוכחות';
-        const ATTENDANCE_CATEGORIES = ['מעטפת מקצועית', 'עבודה עם הורים וגמישות', 'מחלה / חופשה', 'מילוי טפסים', 'פיתוח תכנים', 'הכשרה ופיתוח צוותים', 'ממשקים וניהול'];
+        const ABSENCES_SHEET_NAME = 'יומן היעדרויות';
+        const ATTENDANCE_CATEGORIES = ['מעטפת מקצועית', 'עבודה עם הורים וגמישות', 'מילוי טפסים', 'פיתוח תכנים', 'הכשרה ופיתוח צוותים', 'ממשקים וניהול'];
         const DRAFT_KEY = 'yoman_draft';
 
-        let appData = { kindergartens: [], entries: {}, attendance: [] };
+        let appData = { kindergartens: [], entries: {}, attendance: [], absences: [] };
         let currentView = 'capture';
         let selectedActivities = [];
         let recognition = null;
@@ -335,13 +358,13 @@
         let writeInProgress = false;
         let editingEntry = null;
         let editingGarden = null;
+        let editingAbsence = null;
         let activeMicButtonId = 'mic-btn';
         let pendingDraftGarden = null;
         let calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
         const ACTIVITY_COLORS = {
             'מעטפת מקצועית': '#0f766e',
             'עבודה עם הורים וגמישות': '#2563eb',
-            'מחלה / חופשה': '#be123c',
             'מילוי טפסים': '#c2410c',
             'פיתוח תכנים': '#4d7c0f',
             'הכשרה ופיתוח צוותים': '#0e7490',
@@ -356,6 +379,8 @@
                 btn.addEventListener('click', () => setView(btn.dataset.view));
             });
             document.getElementById('filter-garden').addEventListener('change', renderReports);
+            document.getElementById('save-absence-btn').addEventListener('click', saveAbsence);
+            document.getElementById('cancel-absence-btn').addEventListener('click', cancelAbsenceEdit);
             document.getElementById('clear-report-filters').addEventListener('click', clearReportFilters);
             document.getElementById('calendar-prev').addEventListener('click', () => changeCalendarMonth(-1));
             document.getElementById('calendar-next').addEventListener('click', () => changeCalendarMonth(1));
@@ -394,6 +419,7 @@
             document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.toggle('is-active', btn.dataset.view === view));
             window.scrollTo({ top: 0, behavior: 'smooth' });
             if (view === 'reports') renderReports();
+            if (view === 'absences') renderAbsences();
             if (view === 'gantt') globalThis.GuideGantt?.open();
         }
 
@@ -674,6 +700,7 @@
                 await appendRowToSheet(name, ['תאריך', 'תוכן העדכון', 'שעת רישום', 'דווח', 'פעילות']);
             }
             await ensureAttendanceSheet();
+            await ensureAbsencesSheet();
             await loadFromSheetCloud();
         }
 
@@ -682,7 +709,7 @@
             const metaRes = await googleFetch(`https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}?fields=sheets.properties`);
             const sheetMeta = await requireGoogleSuccess(metaRes, 'שגיאה בטעינת מבנה הגיליון');
             const sheetNames = sheetMeta.sheets.map(sheet => sheet.properties.title);
-            const newKgs = sheetNames.filter(name => name !== ATTENDANCE_SHEET_NAME);
+            const newKgs = sheetNames.filter(name => name !== ATTENDANCE_SHEET_NAME && name !== ABSENCES_SHEET_NAME);
             if (newKgs.length === 0) throw new Error('לא נמצאו גנים בחוברת.');
 
             const params = new URLSearchParams();
@@ -690,6 +717,8 @@
             newKgs.forEach(name => params.append('ranges', `'${name.replace(/'/g, "''")}'!A:E`));
             const hasAttendanceSheet = sheetNames.includes(ATTENDANCE_SHEET_NAME);
             if (hasAttendanceSheet) params.append('ranges', `'${ATTENDANCE_SHEET_NAME}'!A:G`);
+            const hasAbsencesSheet = sheetNames.includes(ABSENCES_SHEET_NAME);
+            if (hasAbsencesSheet) params.append('ranges', `'${ABSENCES_SHEET_NAME}'!A:E`);
             const valuesRes = await googleFetch(`https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values:batchGet?${params}`);
             const valuesData = await requireGoogleSuccess(valuesRes, 'שגיאה בטעינת הדיווחים');
             const newEntries = {};
@@ -717,9 +746,23 @@
                     rowNumber: item.rowNumber
                 }));
 
+            const absenceRows = hasAbsencesSheet ? (valuesData.valueRanges[newKgs.length + Number(hasAttendanceSheet)]?.values || []) : [];
+            const absences = absenceRows.slice(1)
+                .map((row, rowIndex) => ({ row, rowNumber: rowIndex + 2 }))
+                .filter(item => item.row.some(Boolean))
+                .map(item => ({
+                    from: item.row[0] || '',
+                    to: item.row[1] || '',
+                    type: item.row[2] || '',
+                    note: item.row[3] || '',
+                    id: item.row[4] || '',
+                    rowNumber: item.rowNumber
+                }));
+
             appData.kindergartens = newKgs;
             appData.entries = newEntries;
             appData.attendance = attendance;
+            appData.absences = absences;
             linkEntriesToAttendance(newKgs, newEntries, attendance);
             document.getElementById('auth-screen').style.display = 'none';
             document.getElementById('app-screen').style.display = 'block';
@@ -798,13 +841,14 @@
             if (trimmed.length > 100) return 'שם הגן יכול להכיל עד 100 תווים.';
             if (/[\\/?*\[\]:]/.test(trimmed)) return 'שם הגן אינו יכול להכיל את התווים: \\ / ? * [ ] :';
             if (trimmed === ATTENDANCE_SHEET_NAME) return 'השם הזה שמור למערכת.';
+            if (trimmed === ABSENCES_SHEET_NAME) return 'השם הזה שמור למערכת.';
             if (appData.kindergartens.some(name => name !== currentName && name.toLowerCase() === trimmed.toLowerCase())) return 'הגן כבר קיים.';
             return null;
         }
 
         function setWriteInProgress(isBusy) {
             writeInProgress = isBusy;
-            ['save-btn', 'cancel-edit-btn', 'add-btn'].forEach(id => {
+            ['save-btn', 'cancel-edit-btn', 'add-btn', 'save-absence-btn', 'cancel-absence-btn'].forEach(id => {
                 const button = document.getElementById(id);
                 if (button) button.disabled = isBusy;
             });
@@ -1097,6 +1141,148 @@
             updateEditControls();
             setView('capture');
             document.getElementById('entry-text').focus();
+        }
+
+        function renderAbsences() {
+            const results = document.getElementById('absences-results');
+            results.innerHTML = '';
+            const absences = [...appData.absences].sort((first, second) => second.from.localeCompare(first.from) || second.rowNumber - first.rowNumber);
+            if (absences.length === 0) {
+                results.innerHTML = '<div class="empty-state"><div class="empty-state-title">אין חופשות או מחלות רשומות</div></div>';
+                return;
+            }
+
+            absences.forEach(absence => {
+                const card = document.createElement('article');
+                card.className = 'entry-card';
+                const period = absence.from === absence.to
+                    ? formatHebrewDate(absence.from)
+                    : `${formatHebrewDate(absence.from)} - ${formatHebrewDate(absence.to)}`;
+                card.innerHTML = `
+                    <div class="entry-head">
+                        <div class="entry-meta">
+                            <span class="entry-garden">${escapeHtml(absence.type)}</span>
+                            <span class="entry-date">${escapeHtml(period)}</span>
+                        </div>
+                        <div class="entry-actions">
+                            <button class="icon-btn" type="button" data-act="edit" title="עריכה" aria-label="עריכת היעדרות">✎</button>
+                            <button class="icon-btn" type="button" data-act="delete" title="מחיקה" aria-label="מחיקת היעדרות">⌫</button>
+                        </div>
+                    </div>
+                    ${absence.note ? `<div class="entry-text">${escapeHtml(absence.note)}</div>` : ''}
+                `;
+                card.querySelector('[data-act="edit"]').onclick = () => editAbsence(absence);
+                card.querySelector('[data-act="delete"]').onclick = () => deleteAbsence(absence);
+                results.appendChild(card);
+            });
+        }
+
+        function editAbsence(absence) {
+            editingAbsence = absence;
+            document.getElementById('absence-type').value = absence.type;
+            document.getElementById('absence-from').value = absence.from;
+            document.getElementById('absence-to').value = absence.to;
+            document.getElementById('absence-note').value = absence.note;
+            document.getElementById('save-absence-btn').textContent = 'עדכן היעדרות';
+            document.getElementById('cancel-absence-btn').style.display = 'inline-flex';
+            document.getElementById('absence-type').focus();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function cancelAbsenceEdit() {
+            editingAbsence = null;
+            document.getElementById('absence-type').value = 'חופשה';
+            document.getElementById('absence-from').value = '';
+            document.getElementById('absence-to').value = '';
+            document.getElementById('absence-note').value = '';
+            document.getElementById('save-absence-btn').textContent = 'שמור היעדרות';
+            document.getElementById('cancel-absence-btn').style.display = 'none';
+        }
+
+        function absenceRowMatcher(absence) {
+            return row => normalizeCell(row[4]) === absence.id;
+        }
+
+        function createAbsenceId() {
+            return `absence-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+        }
+
+        async function ensureAbsencesSheet() {
+            const metaRes = await googleFetch(`https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}?fields=sheets.properties`);
+            const meta = await requireGoogleSuccess(metaRes, 'שגיאה באיתור גיליון ההיעדרויות');
+            if (meta.sheets.some(sheet => sheet.properties.title === ABSENCES_SHEET_NAME)) return;
+            const addRes = await googleFetch(`https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}:batchUpdate`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ requests: [{ addSheet: { properties: { title: ABSENCES_SHEET_NAME } } }] })
+            });
+            await requireGoogleSuccess(addRes, 'שגיאה ביצירת גיליון ההיעדרויות');
+            await appendRowToSheet(ABSENCES_SHEET_NAME, ['מתאריך', 'עד תאריך', 'סוג', 'הערה', 'מזהה']);
+        }
+
+        async function saveAbsence() {
+            const type = document.getElementById('absence-type').value;
+            const from = document.getElementById('absence-from').value;
+            const to = document.getElementById('absence-to').value;
+            const note = document.getElementById('absence-note').value.trim();
+            if (!from || !to) { showToast('נא לבחור תאריך התחלה ותאריך סיום', true); return; }
+            if (to < from) { showToast('תאריך הסיום חייב להיות אחרי תאריך ההתחלה', true); return; }
+            if (writeInProgress) return;
+
+            setWriteInProgress(true);
+            setSyncState('busy', 'שומר...');
+            try {
+                await ensureAbsencesSheet();
+                if (editingAbsence) {
+                    editingAbsence.rowNumber = await resolveRowNumber(ABSENCES_SHEET_NAME, 'E', editingAbsence.rowNumber, absenceRowMatcher(editingAbsence));
+                    await updateRowInSheet(ABSENCES_SHEET_NAME, editingAbsence.rowNumber, [from, to, type, note, editingAbsence.id]);
+                    Object.assign(editingAbsence, { from, to, type, note });
+                } else {
+                    const absence = { from, to, type, note, id: createAbsenceId() };
+                    const rowNumber = await appendRowToSheet(ABSENCES_SHEET_NAME, [from, to, type, note, absence.id]);
+                    absence.rowNumber = rowNumber ?? appData.absences.reduce((max, item) => Math.max(max, item.rowNumber || 1), 1) + 1;
+                    appData.absences.push(absence);
+                }
+                cancelAbsenceEdit();
+                renderAbsences();
+                setSyncState('ok', 'מסונכרן');
+                showToast('ההיעדרות נשמרה');
+            } catch (err) {
+                setSyncState('error', 'שגיאת סנכרון');
+                showToast('שמירת ההיעדרות נכשלה: ' + err.message, true);
+            } finally {
+                setWriteInProgress(false);
+            }
+        }
+
+        async function deleteAbsence(absence) {
+            if (writeInProgress) return;
+            const approved = await openDialog({ title: 'מחיקת היעדרות', text: 'לא ניתן לשחזר את ההיעדרות לאחר המחיקה.', confirmLabel: 'מחק', danger: true });
+            if (!approved) return;
+
+            setWriteInProgress(true);
+            setSyncState('busy', 'מוחק...');
+            try {
+                absence.rowNumber = await resolveRowNumber(ABSENCES_SHEET_NAME, 'E', absence.rowNumber, absenceRowMatcher(absence));
+                const metaRes = await googleFetch(`https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}?fields=sheets.properties`);
+                const meta = await requireGoogleSuccess(metaRes, 'שגיאה באיתור גיליון ההיעדרויות');
+                const sheet = meta.sheets.find(item => item.properties.title === ABSENCES_SHEET_NAME);
+                if (!sheet) throw new Error('גיליון ההיעדרויות לא נמצא.');
+                const deleteRes = await googleFetch(`https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}:batchUpdate`, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ requests: [{ deleteDimension: { range: { sheetId: sheet.properties.sheetId, dimension: 'ROWS', startIndex: absence.rowNumber - 1, endIndex: absence.rowNumber } } }] })
+                });
+                await requireGoogleSuccess(deleteRes, 'מחיקת ההיעדרות נכשלה');
+                appData.absences = appData.absences.filter(item => item !== absence).map(item => item.rowNumber > absence.rowNumber ? { ...item, rowNumber: item.rowNumber - 1 } : item);
+                if (editingAbsence === absence) cancelAbsenceEdit();
+                renderAbsences();
+                setSyncState('ok', 'מסונכרן');
+                showToast('ההיעדרות נמחקה');
+            } catch (err) {
+                setSyncState('error', 'שגיאת סנכרון');
+                showToast('מחיקת ההיעדרות נכשלה: ' + err.message, true);
+            } finally {
+                setWriteInProgress(false);
+            }
         }
 
         async function ensureAttendanceSheet() {
