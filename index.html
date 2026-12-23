@@ -345,6 +345,7 @@
 
         const ATTENDANCE_SHEET_NAME = 'דוח נוכחות';
         const ABSENCES_SHEET_NAME = 'יומן היעדרויות';
+        const ABSENCE_COLOR = '#be123c';
         const ATTENDANCE_CATEGORIES = ['מעטפת מקצועית', 'עבודה עם הורים וגמישות', 'מילוי טפסים', 'פיתוח תכנים', 'הכשרה ופיתוח צוותים', 'ממשקים וניהול'];
         const DRAFT_KEY = 'yoman_draft';
 
@@ -951,6 +952,7 @@
                     gardensByDate.get(entry.date).add(garden);
                 });
             });
+            const isAbsenceDay = date => appData.absences.some(absence => absence.from <= date && date <= absence.to);
 
             const customDate = document.getElementById('filter-range').value === 'custom' &&
                 document.getElementById('filter-from').value === document.getElementById('filter-to').value
@@ -968,11 +970,12 @@
             for (let dayNumber = 1; dayNumber <= daysInMonth; dayNumber++) {
                 const date = `${year}-${String(month + 1).padStart(2, '0')}-${String(dayNumber).padStart(2, '0')}`;
                 const updatedGardens = [...(gardensByDate.get(date) || [])];
+                const absentToday = isAbsenceDay(date);
                 const dayButton = document.createElement('button');
                 dayButton.type = 'button';
-                dayButton.className = `calendar-day${updatedGardens.length ? ' has-reports' : ''}${date === customDate ? ' is-selected' : ''}`;
-                dayButton.setAttribute('aria-label', `${dayNumber} ${calendarMonth.toLocaleDateString('he-IL', { month: 'long' })}${updatedGardens.length ? `, ${updatedGardens.length} גנים עם עדכון` : ''}`);
-                dayButton.title = updatedGardens.length ? updatedGardens.join(', ') : `${dayNumber}`;
+                dayButton.className = `calendar-day${updatedGardens.length || absentToday ? ' has-reports' : ''}${date === customDate ? ' is-selected' : ''}`;
+                dayButton.setAttribute('aria-label', `${dayNumber} ${calendarMonth.toLocaleDateString('he-IL', { month: 'long' })}${updatedGardens.length ? `, ${updatedGardens.length} גנים עם עדכון` : ''}${absentToday ? ', חופשה או מחלה' : ''}`);
+                dayButton.title = [...updatedGardens, ...(absentToday ? ['חופשה / מחלה'] : [])].join(', ') || `${dayNumber}`;
                 dayButton.innerHTML = `<span class="calendar-day-number">${dayNumber}</span><span class="calendar-dots"></span>`;
                 const dots = dayButton.querySelector('.calendar-dots');
                 updatedGardens.forEach(garden => {
@@ -982,6 +985,13 @@
                     dot.title = garden;
                     dots.appendChild(dot);
                 });
+                if (absentToday) {
+                    const dot = document.createElement('span');
+                    dot.className = 'calendar-dot';
+                    dot.style.backgroundColor = ABSENCE_COLOR;
+                    dot.title = 'חופשה / מחלה';
+                    dots.appendChild(dot);
+                }
                 dayButton.onclick = () => {
                     document.getElementById('filter-range').value = 'custom';
                     document.getElementById('filter-from').value = date;
@@ -1000,6 +1010,12 @@
                 item.innerHTML = `<span class="activity-legend-dot" style="background:${gardenColors.get(garden)}"></span>${escapeHtml(garden)}`;
                 legend.appendChild(item);
             });
+            if (appData.absences.length) {
+                const item = document.createElement('span');
+                item.className = 'activity-legend-item';
+                item.innerHTML = `<span class="activity-legend-dot" style="background:${ABSENCE_COLOR}"></span>חופשה / מחלה`;
+                legend.appendChild(item);
+            }
         }
 
         function renderReports() {
@@ -1026,6 +1042,13 @@
                     matches.push({ garden, entry });
                 });
             });
+            // Absences belong to no garden, so the garden filter never hides them.
+            appData.absences.forEach(absence => {
+                if (range && (absence.to < range.from || absence.from > range.to)) return;
+                const searchableText = `${absence.type} ${absence.note || ''}`.toLocaleLowerCase('he');
+                if (!keywords.every(keyword => searchableText.includes(keyword))) return;
+                matches.push({ absence, entry: { date: absence.from, rowNumber: absence.rowNumber } });
+            });
             matches.sort((a, b) => b.entry.date.localeCompare(a.entry.date) || (b.entry.rowNumber || 0) - (a.entry.rowNumber || 0));
 
             if (matches.length === 0) {
@@ -1040,7 +1063,7 @@
             summary.style.marginBottom = '10px';
             summary.textContent = `${formatEntryCount(matches.length)} · ${scope} · ${period}${keywords.length ? ` · מילות חיפוש: ${keywords.join(', ')}` : ''}`;
             results.appendChild(summary);
-            matches.forEach(({ garden, entry }) => results.appendChild(buildEntryCard(garden, entry, !gardenFilter)));
+            matches.forEach(({ garden, entry, absence }) => results.appendChild(absence ? buildAbsenceCard(absence) : buildEntryCard(garden, entry, !gardenFilter)));
         }
 
         function openGardensSheet() {
@@ -1152,29 +1175,37 @@
                 return;
             }
 
-            absences.forEach(absence => {
-                const card = document.createElement('article');
-                card.className = 'entry-card';
-                const period = absence.from === absence.to
-                    ? formatHebrewDate(absence.from)
-                    : `${formatHebrewDate(absence.from)} - ${formatHebrewDate(absence.to)}`;
-                card.innerHTML = `
-                    <div class="entry-head">
-                        <div class="entry-meta">
-                            <span class="entry-garden">${escapeHtml(absence.type)}</span>
-                            <span class="entry-date">${escapeHtml(period)}</span>
-                        </div>
-                        <div class="entry-actions">
-                            <button class="icon-btn" type="button" data-act="edit" title="עריכה" aria-label="עריכת היעדרות">✎</button>
-                            <button class="icon-btn" type="button" data-act="delete" title="מחיקה" aria-label="מחיקת היעדרות">⌫</button>
-                        </div>
+            absences.forEach(absence => results.appendChild(buildAbsenceCard(absence)));
+        }
+
+        function buildAbsenceCard(absence) {
+            const card = document.createElement('article');
+            card.className = 'entry-card';
+            card.style.borderInlineStart = `4px solid ${ABSENCE_COLOR}`;
+            const period = absence.from === absence.to
+                ? formatHebrewDate(absence.from)
+                : `${formatHebrewDate(absence.from)} - ${formatHebrewDate(absence.to)}`;
+            card.innerHTML = `
+                <div class="entry-head">
+                    <div class="entry-meta">
+                        <span class="entry-garden">${escapeHtml(absence.type)}</span>
+                        <span class="entry-date">${escapeHtml(period)}</span>
                     </div>
-                    ${absence.note ? `<div class="entry-text">${escapeHtml(absence.note)}</div>` : ''}
-                `;
-                card.querySelector('[data-act="edit"]').onclick = () => editAbsence(absence);
-                card.querySelector('[data-act="delete"]').onclick = () => deleteAbsence(absence);
-                results.appendChild(card);
-            });
+                    <div class="entry-actions">
+                        <button class="icon-btn" type="button" data-act="edit" title="עריכה" aria-label="עריכת היעדרות">✎</button>
+                        <button class="icon-btn" type="button" data-act="delete" title="מחיקה" aria-label="מחיקת היעדרות">⌫</button>
+                    </div>
+                </div>
+                ${absence.note ? `<div class="entry-text">${escapeHtml(absence.note)}</div>` : ''}
+            `;
+            card.querySelector('[data-act="edit"]').onclick = () => editAbsence(absence);
+            card.querySelector('[data-act="delete"]').onclick = () => deleteAbsence(absence);
+            return card;
+        }
+
+        function refreshAbsenceViews() {
+            renderAbsences();
+            if (currentView === 'reports') renderReports();
         }
 
         function editAbsence(absence) {
@@ -1185,8 +1216,8 @@
             document.getElementById('absence-note').value = absence.note;
             document.getElementById('save-absence-btn').textContent = 'עדכן היעדרות';
             document.getElementById('cancel-absence-btn').style.display = 'inline-flex';
+            setView('absences');
             document.getElementById('absence-type').focus();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
         function cancelAbsenceEdit() {
@@ -1243,7 +1274,7 @@
                     appData.absences.push(absence);
                 }
                 cancelAbsenceEdit();
-                renderAbsences();
+                refreshAbsenceViews();
                 setSyncState('ok', 'מסונכרן');
                 showToast('ההיעדרות נשמרה');
             } catch (err) {
@@ -1274,7 +1305,7 @@
                 await requireGoogleSuccess(deleteRes, 'מחיקת ההיעדרות נכשלה');
                 appData.absences = appData.absences.filter(item => item !== absence).map(item => item.rowNumber > absence.rowNumber ? { ...item, rowNumber: item.rowNumber - 1 } : item);
                 if (editingAbsence === absence) cancelAbsenceEdit();
-                renderAbsences();
+                refreshAbsenceViews();
                 setSyncState('ok', 'מסונכרן');
                 showToast('ההיעדרות נמחקה');
             } catch (err) {
