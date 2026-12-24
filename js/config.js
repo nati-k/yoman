@@ -1,0 +1,35 @@
+export const CLIENT_ID = '265026579540-ahc7t8fnaqnjj0q4pcpbg9f3fh6i8q98.apps.googleusercontent.com';
+export const GOOGLE_SCOPES = 'https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.metadata.readonly https://www.googleapis.com/auth/drive.file';
+
+export const SPREADSHEET_TITLE = 'יומן ליווי גנים';
+export const DEFAULT_GARDENS = ['גן 1', 'גן 2', 'גן 3', 'גן 4', 'גן 5', 'גן 6'];
+
+export const ATTENDANCE_SHEET = 'דוח נוכחות';
+export const ABSENCES_SHEET = 'יומן היעדרויות';
+export const SYSTEM_SHEETS = [ATTENDANCE_SHEET, ABSENCES_SHEET];
+
+// Column layouts of the sheets. The id column links a garden row to its attendance row.
+export const GARDEN_HEADERS = ['תאריך', 'תוכן העדכון', 'שעת רישום', 'דווח', 'פעילות', 'מזהה'];
+export const ATTENDANCE_HEADERS = ['יום', 'שעת כניסה', 'שעת יציאה', 'גן', 'נוספים - הערות', 'דווחה', 'מזהה מקור'];
+export const ABSENCE_HEADERS = ['מתאריך', 'עד תאריך', 'סוג', 'הערה', 'מזהה'];
+
+export const ACTIVITY_COLORS = {
+    'מעטפת מקצועית': '#0f766e',
+    'עבודה עם הורים וגמישות': '#2563eb',
+    'מילוי טפסים': '#c2410c',
+    'פיתוח תכנים': '#4d7c0f',
+    'הכשרה ופיתוח צוותים': '#0e7490',
+    'ממשקים וניהול': '#7c3aed'
+};
+export const ACTIVITIES = Object.keys(ACTIVITY_COLORS);
+export const ABSENCE_COLOR = '#475569';
+
+export const STORAGE_KEYS = {
+    token: 'yoman_access_token',
+    tokenExpiry: 'yoman_token_expiry',
+    sheetId: 'yoman_sheet_id',
+    draft: 'yoman_draft',
+    lastGarden: 'yoman_last_garden'
+};
+
+export const UNDO_DELAY_MS = 5000;

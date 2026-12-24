@@ -1,6 +1,6 @@
 #view-gantt { --slot-height: 24px; }
 #view-gantt [hidden], .gantt-dialog [hidden] { display: none !important; }
-#view-gantt svg, .gantt-dialog svg, .nav-ico svg { width: 19px; height: 19px; flex: none; }
+#view-gantt svg.icon, .gantt-dialog svg.icon { width: 19px; height: 19px; flex: none; }
 .gantt-toolbar, .gantt-actions, .gantt-weekbar, .gantt-controls, .gantt-dialog-actions { display: flex; align-items: center; gap: 10px; }
 .gantt-toolbar { justify-content: space-between; flex-wrap: wrap; margin-bottom: 20px; }
 .gantt-actions .btn-secondary { display: inline-flex; align-items: center; gap: 6px; }
@@ -47,7 +47,7 @@
 .gantt-resize:hover::after, .gantt-event.is-resizing .gantt-resize::after { width: 34px; height: 4px; opacity: 1; }
 .gantt-event.is-resizing { z-index: 8; }
 .gantt-move { position: absolute; left: 3px; top: 3px; width: 28px; height: 40px; display: grid; place-items: center; background: transparent; border: 0; cursor: grab; color: #47605b; touch-action: none; }
-.gantt-move svg { width: 16px !important; }
+#view-gantt .gantt-move svg.icon { width: 16px; height: 16px; }
 .gantt-event.is-dragging { z-index: 10; opacity: .8; pointer-events: none; }
 .gantt-legend-title { margin: 22px 0 10px; font-size: .95rem; }
 .gantt-legend { display: flex; flex-wrap: wrap; gap: 8px 15px; padding-bottom: 16px; }
