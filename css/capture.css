@@ -17,6 +17,10 @@
 .save-bar .btn { min-width: 160px; }
 
 @media (max-width: 720px) {
-    .save-bar { position: sticky; bottom: calc(var(--nav-height) + 6px); padding: 8px 0; background: linear-gradient(to top, var(--bg) 62%, rgba(244,247,246,0)); }
+    .save-bar { position: sticky; bottom: calc(var(--bottom-chrome) + 6px); padding: 8px 0; background: linear-gradient(to top, var(--bg) 62%, rgba(244,247,246,0)); }
     .save-bar .btn { flex: 1; min-width: 0; }
+}
+/* See the keyboard note in components.css: a sticky bar would hide behind the keyboard and jump. */
+@media (max-width: 720px) and (pointer: coarse) {
+    body:has(:is(textarea, input[type="text"], input[type="search"]):focus) .save-bar { position: static; }
 }

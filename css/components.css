@@ -1,5 +1,5 @@
 /* Screens */
-.screen-center { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 24px; text-align: center; background: linear-gradient(145deg, #0e4f4c, #0f766e 58%, #4c9b88); color: white; }
+.screen-center { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; min-height: 100svh; padding: 24px; text-align: center; background: linear-gradient(145deg, #0e4f4c, #0f766e 58%, #4c9b88); color: white; }
 .auth-card { background: rgba(255,255,255,0.97); color: var(--text); padding: 42px 34px; border-radius: 28px; box-shadow: 0 28px 70px rgba(4, 47, 46, 0.28); max-width: 430px; width: 100%; }
 .auth-mark { width: 58px; height: 58px; margin: 0 auto 20px; display: grid; place-items: center; border-radius: 18px; background: var(--primary-soft); color: var(--primary); }
 .auth-mark svg.icon { width: 28px; height: 28px; }
@@ -11,7 +11,7 @@
 .loading-text { font-size: 1rem; font-weight: 700; }
 
 /* Shell */
-#app-screen { padding-bottom: calc(var(--nav-height) + 16px); }
+#app-screen { padding-bottom: calc(var(--nav-height) + var(--safe-bottom) + 16px); }
 header { background: rgba(14, 79, 76, .96); color: white; padding: 14px 20px; box-shadow: 0 7px 25px rgba(20, 74, 70, .16); position: sticky; top: 0; z-index: 50; backdrop-filter: blur(12px); }
 .header-content { max-width: 900px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 14px; }
 .subtitle { font-size: .74rem; opacity: .8; margin-top: 3px; display: flex; align-items: center; gap: 6px; }
@@ -40,7 +40,7 @@ main { max-width: 900px; margin: 0 auto; padding: 18px 20px 28px; }
 /* Form fields */
 .field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: 100%; margin-bottom: 14px; }
 .field { display: flex; flex-direction: column; gap: 6px; width: 100%; min-width: 0; font-size: .76rem; font-weight: 800; color: var(--muted); }
-.field select, .field input { width: 100%; min-width: 0; max-width: 100%; min-height: 46px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: .95rem; color: var(--text); background: var(--surface-soft); outline: none; font-family: inherit; }
+.field select, .field input { width: 100%; min-width: 0; max-width: 100%; min-height: 46px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 1rem; color: var(--text); background: var(--surface-soft); outline: none; font-family: inherit; }
 .field input[type="date"] { display: block; direction: rtl; text-align: right; align-self: stretch; box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; }
 /* iOS Safari ignores width on natively styled date inputs. */
 .field input[type="date"] { -webkit-appearance: none; appearance: none; height: 46px; line-height: 1.4; }
@@ -92,12 +92,12 @@ dialog.sheet::backdrop, dialog.dialog::backdrop { background: var(--backdrop); }
 dialog.dialog { margin: auto; border: 0; border-radius: 20px; padding: 24px; max-width: 380px; width: calc(100% - 44px); background: white; color: var(--text); box-shadow: 0 24px 60px rgba(4,47,46,.28); }
 .dialog-title { font-size: 1rem; font-weight: 800; margin-bottom: 8px; }
 .dialog-text { font-size: .88rem; color: var(--muted); line-height: 1.55; margin-bottom: 20px; }
-.dialog-input { width: 100%; min-height: 46px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: .95rem; font-family: inherit; color: var(--text); background: var(--surface-soft); outline: none; margin-bottom: 20px; }
+.dialog-input { width: 100%; min-height: 46px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 1rem; font-family: inherit; color: var(--text); background: var(--surface-soft); outline: none; margin-bottom: 20px; }
 .dialog-input:focus { border-color: var(--primary); box-shadow: var(--focus-ring); background: white; }
 .dialog-actions { display: flex; gap: 9px; justify-content: flex-end; }
 
 /* Toast */
-.toast { position: fixed; inset-inline: 16px; bottom: calc(var(--nav-height) + 20px); z-index: 100; display: flex; align-items: center; justify-content: center; gap: 14px; background: var(--text); color: white; padding: 12px 18px; border-radius: 14px; font-size: .88rem; font-weight: 700; box-shadow: 0 16px 34px rgba(4,47,46,.3); max-width: 420px; margin: 0 auto; text-align: center; animation: rise .25s ease both; }
+.toast { position: fixed; inset-inline: 16px; bottom: calc(var(--bottom-chrome) + 20px); z-index: 100; display: flex; align-items: center; justify-content: center; gap: 14px; background: var(--text); color: white; padding: 12px 18px; border-radius: 14px; font-size: .88rem; font-weight: 700; box-shadow: 0 16px 34px rgba(4,47,46,.3); max-width: 420px; margin: 0 auto; text-align: center; animation: rise .25s ease both; }
 .toast.is-error { background: var(--danger); }
 .toast-action { flex: none; background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.5); color: white; border-radius: 10px; padding: 7px 14px; font-weight: 800; font-size: .85rem; cursor: pointer; min-height: 36px; }
 
@@ -105,13 +105,18 @@ dialog.dialog { margin: auto; border: 0; border-radius: 20px; padding: 24px; max
     main { padding: 14px 14px 20px; }
     .card { padding: 16px; border-radius: 18px; }
     h1 { font-size: 1.05rem; }
-    .app-nav { left: 0; right: 0; margin: 0; border-radius: 18px 18px 0 0; border-bottom: 0; padding: 7px 10px calc(7px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 24px rgba(20,74,70,.13); }
+    .app-nav { bottom: var(--browser-bar); left: 0; right: 0; margin: 0; border-radius: 18px 18px 0 0; border-bottom: 0; padding: 7px 10px calc(7px + var(--safe-bottom)); box-shadow: 0 -8px 24px rgba(20,74,70,.13); }
     .nav-btn { flex-direction: column; gap: 2px; font-size: .7rem; min-height: 52px; }
     .field-row { grid-template-columns: minmax(0, 1fr); }
     .reconnect-banner { margin-inline: 14px; }
 }
 @supports (height: 100dvh) {
     @media (max-width: 720px) {
-        .app-nav { bottom: max(0px, calc(100vh - 100dvh)); }
+        :root { --browser-bar: max(0px, calc(100vh - 100dvh)); }
     }
+}
+/* While the on-screen keyboard is open, iOS scrolls the page beneath fixed bars and they jump
+   around, so the navigation steps aside until typing ends. */
+@media (max-width: 720px) and (pointer: coarse) {
+    body:has(:is(textarea, input[type="text"], input[type="search"]):focus) .app-nav { display: none; }
 }

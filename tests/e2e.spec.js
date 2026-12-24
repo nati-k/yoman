@@ -424,3 +424,28 @@ test('creates a Gantt activity, saves it to Drive, and reloads the saved week', 
   await expect(page.locator('#gantt-board .gantt-event-edit')).toHaveAttribute('title', /תכנון צוות/);
   await expect(page.locator('#gantt-status')).toContainText('נשמר בדרייב');
 });
+
+test.describe('mobile layout', () => {
+  test.use({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true });
+
+  test('keeps the save bar above the navigation and moves both aside while typing', async ({ page }) => {
+    await openJournal(page, makeMockGoogle());
+    // Desktop Chrome has no iPhone insets, so simulate a home-indicator area and a browser toolbar over the page.
+    await page.addStyleTag({ content: ':root { --safe-bottom: 34px !important; --browser-bar: 50px !important; }' });
+    const saveBar = page.locator('.save-bar');
+    const nav = page.locator('.app-nav');
+
+    const saveBox = await saveBar.boundingBox();
+    const navBox = await nav.boundingBox();
+    expect(saveBox.y + saveBox.height).toBeLessThanOrEqual(navBox.y);
+    expect(navBox.y + navBox.height).toBeCloseTo(664 - 50, 0);
+
+    await page.locator('#entry-text').focus();
+    await expect(nav).toBeHidden();
+    expect(await saveBar.evaluate(element => getComputedStyle(element).position)).toBe('static');
+
+    await page.locator('#entry-text').blur();
+    await expect(nav).toBeVisible();
+    expect(await saveBar.evaluate(element => getComputedStyle(element).position)).toBe('sticky');
+  });
+});

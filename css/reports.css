@@ -1,5 +1,5 @@
 .search-actions { display: flex; gap: 8px; justify-content: flex-end; }
-.search-input { display: block; width: 100%; min-height: 46px; margin-bottom: 12px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-soft); color: var(--text); font-size: .95rem; outline: none; }
+.search-input { display: block; width: 100%; min-height: 46px; margin-bottom: 12px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-soft); color: var(--text); font-size: 1rem; outline: none; }
 .search-input:focus { border-color: var(--primary); box-shadow: var(--focus-ring); background: white; }
 .filter-line { display: flex; gap: 10px; align-items: flex-end; margin-bottom: 14px; }
 .filter-line .field { flex: 1; }
