@@ -13,7 +13,7 @@ export function initGardensSheet() {
     const sheet = $('gardens-sheet');
     sheet.addEventListener('click', event => { if (event.target === sheet) sheet.close(); });
     registerActions({
-        'manage-gardens': () => { sheet.showModal(); renderGardensSheet(); },
+        'manage-gardens': () => { $('profile-sheet').close(); sheet.showModal(); renderGardensSheet(); },
         'close-gardens': () => sheet.close(),
         'add-garden': addGardenFlow,
         'garden-rename': button => renameGardenFlow(findGarden(button.dataset.id)),

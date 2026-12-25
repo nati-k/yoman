@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מוקאפ – יומן ליווי גנים (כיוון עיצובי 26–32)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #f6f1e7; --paper-2: #efe8d8; --card: #fbf8f1;
+  --ink: #1f3a2e; --ink-2: #4a5d52; --muted: #6b6455;
+  --line: #ddd3bd; --accent: #c2562f; --accent-ink: #fff;
+  --serif: "Heebo", system-ui, sans-serif;
+  --sans: "Heebo", system-ui, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--sans); background: #cfc7b4; color: var(--ink); padding: 32px 20px 60px; }
+h1.page { font-family: var(--serif); font-size: 1.6rem; text-align: center; margin-bottom: 6px; }
+p.page { text-align: center; color: #4a4636; margin-bottom: 28px; font-size: .95rem; }
+.stage { display: flex; gap: 28px; justify-content: center; flex-wrap: wrap; }
+.col { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.col > span { font-weight: 700; font-size: .9rem; color: #3a3626; }
+.phone { width: 375px; height: 780px; background: var(--paper); border-radius: 38px; border: 10px solid #1b1b18; overflow: hidden; position: relative; display: flex; flex-direction: column; box-shadow: 0 30px 60px rgba(40,30,10,.3); }
+.status { background: inherit; height: 30px; flex: none; display: flex; justify-content: space-between; align-items: center; padding: 0 22px; font-size: .72rem; font-weight: 700; }
+.scroll { flex: 1; overflow-y: auto; padding: 0 20px 96px; scrollbar-width: none; }
+.scroll::-webkit-scrollbar { display: none; }
+
+/* Header */
+.top { display: flex; justify-content: space-between; align-items: flex-end; padding: 10px 0 14px; }
+.top .date { font-size: .78rem; color: var(--muted); font-weight: 500; }
+.top h2 { font-size: 1.45rem; font-weight: 600; line-height: 1.15; letter-spacing: -.01em; }
+.avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--ink); color: var(--paper); display: grid; place-items: center; font-weight: 700; font-size: .9rem; }
+.sync { display: flex; align-items: center; gap: 6px; font-size: .72rem; color: var(--ink-2); margin-top: 4px; }
+.sync i { width: 7px; height: 7px; border-radius: 50%; background: #3f8a5a; }
+
+/* Segmented */
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--paper-2); border-radius: 10px; padding: 3px; margin-bottom: 18px; }
+.seg button { border: 0; background: transparent; font: inherit; font-weight: 500; font-size: .86rem; color: var(--ink-2); padding: 9px 0; border-radius: 8px; }
+.seg button.on { background: var(--card); color: var(--ink); font-weight: 700; box-shadow: 0 1px 2px rgba(60,45,10,.15); }
+
+.label { font-size: .72rem; font-weight: 700; color: var(--muted); letter-spacing: .02em; margin: 0 0 8px; display: block; }
+.chips { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 18px; }
+.chip { border: 1px solid var(--line); background: transparent; color: var(--ink); font: inherit; font-size: .84rem; padding: 7px 13px; border-radius: 8px; }
+.chip.on { background: var(--ink); color: var(--paper); border-color: var(--ink); font-weight: 700; }
+.chip.dash { border-style: dashed; color: var(--muted); }
+
+/* Notebook text area */
+.note { background: var(--card); border: 1px solid var(--line); border-radius: 4px 14px 14px 14px; padding: 14px 16px 12px; margin-bottom: 18px;
+  background-image: repeating-linear-gradient(transparent 0 27px, rgba(31,58,46,.08) 27px 28px); background-position: 0 12px; }
+.note p { line-height: 28px; font-size: 1rem; min-height: 112px; }
+.note p em { color: #9a927d; font-style: normal; }
+.note .tools { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; }
+.count { font-size: .72rem; color: var(--muted); }
+.mic { display: flex; align-items: center; gap: 7px; border: 1px solid var(--line); background: var(--paper); border-radius: 999px; padding: 7px 14px 7px 12px; font: inherit; font-size: .82rem; font-weight: 700; color: var(--ink); }
+.mic svg { width: 16px; height: 16px; stroke: var(--accent); fill: none; stroke-width: 2; }
+
+.acts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.act { display: flex; align-items: center; gap: 7px; font-size: .8rem; padding: 7px 11px; border-radius: 999px; border: 1px solid var(--line); background: transparent; }
+.act::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+.act.on { background: color-mix(in srgb, var(--c) 16%, var(--paper)); border-color: var(--c); font-weight: 700; }
+
+.save { position: absolute; inset-inline: 0; bottom: 74px; padding: 14px 20px 8px; background: linear-gradient(transparent, var(--paper) 40%); }
+.btn { width: 100%; border: 0; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; font-size: 1rem; padding: 14px; border-radius: 12px; }
+
+/* Nav */
+.nav { position: absolute; bottom: 0; inset-inline: 0; height: 70px; background: var(--card); border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1fr 74px 1fr 1fr; align-items: center; padding-bottom: 6px; }
+.nav a { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: .68rem; color: var(--muted); font-weight: 500; position: relative; }
+.nav a.on { color: var(--ink); font-weight: 700; }
+.nav svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.nav a.on::after { content: ""; position: absolute; top: -13px; width: 26px; height: 3px; border-radius: 0 0 3px 3px; background: var(--accent); }
+.fab { width: 56px; height: 56px; border-radius: 50%; background: var(--accent); display: grid; place-items: center; margin: -26px auto 0; box-shadow: 0 6px 14px rgba(194,86,47,.4); border: 4px solid var(--card); }
+.fab svg { width: 24px; height: 24px; stroke: #fff; fill: none; stroke-width: 2.4; stroke-linecap: round; }
+.badge { position: absolute; top: -4px; inset-inline-start: calc(50% + 6px); background: var(--accent); color: #fff; font-size: .62rem; font-weight: 700; min-width: 17px; height: 17px; border-radius: 9px; display: grid; place-items: center; padding: 0 4px; }
+
+/* Reports */
+.searchrow { display: flex; gap: 8px; margin-bottom: 12px; }
+.search { flex: 1; border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 11px 13px; font-size: .88rem; color: var(--muted); }
+.filterbtn { border: 1px solid var(--line); background: var(--card); border-radius: 10px; width: 46px; display: grid; place-items: center; position: relative; }
+.filterbtn svg { width: 19px; height: 19px; stroke: var(--ink); fill: none; stroke-width: 1.8; }
+.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 8px; }
+.week div { text-align: center; padding: 6px 0; border-radius: 10px; font-size: .68rem; color: var(--muted); }
+.week div b { display: block; font-size: .95rem; color: var(--ink); font-weight: 600; margin-top: 1px; }
+.week div.sel { background: var(--ink); color: var(--paper); }
+.week div.sel b { color: var(--paper); }
+.week div i { display: block; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); margin: 3px auto 0; }
+.week div:not(:has(i)) { padding-bottom: 14px; }
+.summary { display: flex; justify-content: space-between; align-items: center; margin: 14px 0 4px; font-size: .78rem; color: var(--muted); }
+.summary button { border: 0; background: none; font: inherit; font-weight: 700; color: var(--accent); font-size: .78rem; }
+.day { display: grid; grid-template-columns: 44px 1fr; gap: 12px; margin-top: 16px; }
+.day .d { text-align: center; line-height: 1; padding-top: 4px; }
+.day .d b { display: block; font-size: 1.5rem; font-weight: 600; }
+.day .d span { font-size: .72rem; color: var(--muted); font-family: var(--sans); }
+.entries { border-inline-start: 2px solid var(--line); padding-inline-start: 14px; display: flex; flex-direction: column; gap: 12px; }
+.entry { position: relative; }
+.entry::before { content: ""; position: absolute; inset-inline-start: -21px; top: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--c); border: 2px solid var(--paper); }
+.entry .meta { display: flex; justify-content: space-between; font-size: .76rem; color: var(--muted); margin-bottom: 3px; }
+.entry .meta b { color: var(--ink); font-size: .88rem; }
+.entry p { font-size: .92rem; line-height: 1.55; }
+.entry .tag { display: inline-block; font-size: .7rem; margin-top: 6px; color: var(--ink-2); }
+.entry .tag::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--c); margin-inline-end: 5px; }
+.entry .sent { font-size: .72rem; font-weight: 700; color: #3f8a5a; }
+.entry .todo { font-size: .72rem; font-weight: 700; color: var(--accent); }
+.absence { background: var(--paper-2); border-radius: 10px; padding: 10px 12px; font-size: .86rem; }
+.absence b { display: block; font-size: .8rem; color: var(--ink-2); }
+
+
+.vt { display: flex; background: var(--paper-2); border-radius: 9px; padding: 3px; }
+.vt button { border: 0; background: transparent; font: inherit; font-size: .78rem; color: var(--ink-2); padding: 6px 14px; border-radius: 7px; }
+.vt button.on { background: var(--card); color: var(--ink); font-weight: 700; box-shadow: 0 1px 2px rgba(60,45,10,.15); }
+.monthhead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.monthhead b { font-size: 1rem; font-weight: 600; }
+.monthhead div { display: flex; gap: 6px; }
+.monthhead span { width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 9px; display: grid; place-items: center; background: var(--card); font-size: .9rem; }
+.month { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin-bottom: 4px; }
+.month .wd { text-align: center; font-size: .68rem; color: var(--muted); padding: 4px 0; }
+.month .c { height: 46px; border-radius: 10px; display: flex; flex-direction: column; align-items: center; padding-top: 6px; font-size: .86rem; font-weight: 500; gap: 3px; }
+.month .c.has { background: var(--card); border: 1px solid var(--line); }
+.month .c.sel { background: var(--ink); color: var(--paper); border-color: var(--ink); font-weight: 600; }
+.month .c.today:not(.sel) { border: 1.5px solid var(--accent); }
+.month .c.off { color: #b9b19c; }
+.month .dots { display: flex; gap: 2px; height: 6px; }
+.month .dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+.month .dots i.g { background: #3f8a5a; }
+.month .dots i.a { background: #8a8470; border-radius: 1px; }
+.range { display: flex; gap: 7px; margin: 12px 0 2px; }
+
+/* Gantt */
+.daytabs { display: flex; gap: 6px; margin-bottom: 14px; }
+.daytabs div { flex: 1; text-align: center; padding: 7px 0; border-radius: 10px; font-size: .72rem; color: var(--muted); border: 1px solid transparent; }
+.daytabs div b { display: block; font-size: 1.05rem; font-weight: 600; color: var(--ink); }
+.daytabs div.on { background: var(--ink); color: var(--paper); }
+.daytabs div.on b { color: var(--paper); }
+.daytabs div.today:not(.on) { border-color: var(--accent); }
+.grid { position: relative; margin-inline-start: 38px; }
+.hr { height: 60px; border-top: 1px solid var(--line); position: relative; }
+.hr span { position: absolute; right: -38px; width: 32px; text-align: center; top: -8px; font-size: .68rem; color: var(--muted); direction: ltr; }
+.block { position: absolute; inset-inline: 6px; border-radius: 4px 10px 10px 10px; padding: 7px 10px; border-inline-start: 4px solid var(--c); background: color-mix(in srgb, var(--c) 14%, var(--paper)); font-size: .8rem; overflow: hidden; }
+.block b { display: block; font-size: .84rem; }
+.block span { font-size: .7rem; color: var(--ink-2); direction: ltr; display: inline-block; }
+.nowline { position: absolute; inset-inline: -38px 0; height: 0; border-top: 2px solid var(--accent); }
+.nowline::before { content: "10:20"; position: absolute; right: 0; top: -9px; background: var(--accent); color: #fff; font-size: .62rem; padding: 1px 5px; border-radius: 4px; direction: ltr; }
+
+/* Login */
+.login { flex: 1; background: var(--ink); color: var(--paper); padding: 70px 30px 30px; display: flex; flex-direction: column; }
+.login .mark { font-size: .9rem; font-weight: 600; color: #e7b98f; letter-spacing: .04em; }
+.login h2 { font-size: 1.9rem; line-height: 1.25; margin: 14px 0 14px; font-weight: 600; letter-spacing: -.01em; }
+.login p { color: #c8d3cb; line-height: 1.7; font-size: .95rem; max-width: 280px; }
+.login .gbtn { margin-top: auto; background: var(--paper); color: var(--ink); border-radius: 12px; padding: 15px; text-align: center; font-weight: 700; }
+.login small { text-align: center; color: #98a99d; margin-top: 12px; font-size: .72rem; }
+.lines { margin-top: 36px; display: flex; flex-direction: column; gap: 14px; }
+.lines i { height: 1px; background: rgba(246,241,231,.18); }
+</style>
+</head>
+<body>
+<h1 class="page">יומן ליווי גנים – כיוון עיצובי "יומן נייר"</h1>
+<p class="page">מוקאפ סטטי להצגת הצעות 26–32 (וחלק מ-4, 7, 12, 15, 16, 29, 30). הגופנים נטענים כאן מ-Google Fonts לתצוגה בלבד; ביישום הם יהיו מקומיים.</p>
+
+<div class="stage">
+
+<!-- Login -->
+<div class="col"><span>כניסה (31)</span>
+<div class="phone"><div class="status" style="color:#f6f1e7;background:#1f3a2e"><span>9:41</span><span>●●●</span></div>
+  <div class="login">
+    <div class="mark">יומן גנים</div>
+    <h2>יומן הגנים<br>שלך, במקום אחד</h2>
+    <p>מתעדים בסוף יום, מדווחים בסוף חודש. הכול נשמר בקובץ שלך ב-Google Drive.</p>
+    <div class="lines"><i></i><i></i><i></i></div>
+    <div class="gbtn">המשך עם Google</div>
+    <small>הנתונים נשארים בחשבון שלך</small>
+  </div>
+</div></div>
+
+<!-- Capture -->
+<div class="col"><span>תיעוד (1, 2, 3, 9, 26–28)</span>
+<div class="phone"><div class="status"><span>9:41</span><span>●●●</span></div>
+  <div class="scroll">
+    <div class="top"><div><div class="date">יום חמישי, 24 בדצמבר</div><h2>מה קרה היום?</h2><div class="sync"><i></i>נשמר לפני רגע</div></div><div class="avatar">נ</div></div>
+    <div class="seg"><button class="on">דיווח</button><button>חופשה</button><button>מחלה</button></div>
+    <span class="label">גן</span>
+    <div class="chips"><button class="chip on">גן 3</button><button class="chip">גן 1</button><button class="chip">גן 2</button><button class="chip">גן 4</button><button class="chip dash">עוד…</button></div>
+    <span class="label">תאריך</span>
+    <div class="chips"><button class="chip on">היום</button><button class="chip">אתמול</button><button class="chip dash">בחירת תאריך</button></div>
+    <span class="label">תיאור</span>
+    <div class="note"><p>פגישה עם הגננת על תכנית החנוכה. עזרתי בהכנת פעילות החצר <em>|</em></p>
+      <div class="tools"><span class="count">74 תווים</span><button class="mic"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>הכתבה</button></div></div>
+    <span class="label">פעילויות</span>
+    <div class="acts">
+      <button class="act on" style="--c:#2563eb">עבודה עם הורים</button>
+      <button class="act on" style="--c:#4d7c0f">פיתוח תכנים</button>
+      <button class="act" style="--c:#0f766e">מעטפת מקצועית</button>
+      <button class="act" style="--c:#c2410c">מילוי טפסים</button>
+      <button class="act" style="--c:#0e7490">הכשרת צוותים</button>
+      <button class="act" style="--c:#7c3aed">ממשקים וניהול</button>
+    </div>
+  </div>
+  <div class="save"><button class="btn">שמור דיווח</button></div>
+  <nav class="nav">
+    <a class="on"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z"/></svg>היום</a>
+    <a><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 9h6M9 13h6"/></svg>דיווחים<span class="badge">5</span></a>
+    <a><div class="fab"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></div></a>
+    <a><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>גאנט</a>
+    <a><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1-4 4-6 8-6s7 2 8 6"/></svg>אני</a>
+  </nav>
+</div></div>
+
+<!-- Reports -->
+<div class="col"><span>דיווחים – תצוגת שבוע (4, 5, 16, 29)</span>
+<div class="phone"><div class="status"><span>9:41</span><span>●●●</span></div>
+  <div class="scroll">
+    <div class="top"><div><div class="date">דצמבר 2026</div><h2>דיווחים</h2></div><div class="vt"><button class="on">שבוע</button><button>חודש</button></div></div>
+    <div class="searchrow"><div class="search">חיפוש: פגישה, הורים…</div><div class="filterbtn"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg></div></div>
+    <div class="week">
+      <div><span>א</span><b>20</b></div><div><span>ב</span><b>21</b><i></i></div><div><span>ג</span><b>22</b><i></i></div><div><span>ד</span><b>23</b><i></i></div><div class="sel"><span>ה</span><b>24</b><i></i></div><div><span>ו</span><b>25</b></div><div><span>ש</span><b>26</b></div>
+    </div>
+    <div class="summary"><span>5 דיווחים · 3 טרם דווחו</span><button>סמן הכל כדווח</button></div>
+
+    <div class="day"><div class="d"><b>24</b><span>חמישי</span></div>
+      <div class="entries">
+        <div class="entry" style="--c:#2563eb"><div class="meta"><b>גן 3</b><span class="todo">טרם דווח</span></div><p>פגישה עם הגננת על תכנית החנוכה והכנת פעילות חצר.</p><span class="tag">עבודה עם הורים</span></div>
+        <div class="entry" style="--c:#c2410c"><div class="meta"><b>גן 1</b><span class="todo">טרם דווח</span></div><p>מילוי טפסי מעקב חודשיים.</p><span class="tag">מילוי טפסים</span></div>
+      </div></div>
+
+    <div class="day"><div class="d"><b>23</b><span>רביעי</span></div>
+      <div class="entries">
+        <div class="entry" style="--c:#4d7c0f"><div class="meta"><b>גן 2</b><span class="sent">✓ דווח</span></div><p>סדנה להורים בנושא מעבר לכיתה א׳. הכנת חומרים.</p><span class="tag">פיתוח תכנים</span></div>
+      </div></div>
+
+    <div class="day"><div class="d"><b>21</b><span>שני</span></div>
+      <div class="entries"><div class="absence"><b>חופשה</b>21–22 בדצמבר · נסיעה משפחתית</div></div></div>
+  </div>
+  <nav class="nav">
+    <a><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z"/></svg>היום</a>
+    <a class="on"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 9h6M9 13h6"/></svg>דיווחים<span class="badge">5</span></a>
+    <a><div class="fab"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></div></a>
+    <a><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>גאנט</a>
+    <a><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1-4 4-6 8-6s7 2 8 6"/></svg>אני</a>
+  </nav>
+</div></div>
+
+
+<!-- Reports month -->
+<div class="col"><span>דיווחים – תצוגת חודש (4, 29)</span>
+<div class="phone"><div class="status"><span>9:41</span><span>●●●</span></div>
+  <div class="scroll">
+    <div class="top"><div><div class="date">דצמבר 2026</div><h2>דיווחים</h2></div><div class="vt"><button>שבוע</button><button class="on">חודש</button></div></div>
+    <div class="searchrow"><div class="search">חיפוש: פגישה, הורים…</div><div class="filterbtn"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg></div></div>
+    <div class="monthhead"><div><span>›</span><span>‹</span></div><b>דצמבר 2026</b></div>
+    <div class="month"><div class="wd">א</div><div class="wd">ב</div><div class="wd">ג</div><div class="wd">ד</div><div class="wd">ה</div><div class="wd">ו</div><div class="wd">ש</div><div class="c off"></div><div class="c off"></div><div class="c has"><span>1</span><span class="dots"><i class="o"></i></span></div><div class="c has"><span>2</span><span class="dots"><i class="o"></i><i class="g"></i></span></div><div class="c has"><span>3</span><span class="dots"><i class="g"></i></span></div><div class="c"><span>4</span><span class="dots"></span></div><div class="c"><span>5</span><span class="dots"></span></div><div class="c"><span>6</span><span class="dots"></span></div><div class="c has"><span>7</span><span class="dots"><i class="o"></i></span></div><div class="c has"><span>8</span><span class="dots"><i class="g"></i></span></div><div class="c has"><span>9</span><span class="dots"><i class="o"></i><i class="g"></i></span></div><div class="c has"><span>10</span><span class="dots"><i class="g"></i></span></div><div class="c"><span>11</span><span class="dots"></span></div><div class="c"><span>12</span><span class="dots"></span></div><div class="c"><span>13</span><span class="dots"></span></div><div class="c has"><span>14</span><span class="dots"><i class="g"></i></span></div><div class="c has"><span>15</span><span class="dots"><i class="o"></i></span></div><div class="c has"><span>16</span><span class="dots"><i class="g"></i></span></div><div class="c has"><span>17</span><span class="dots"><i class="g"></i><i class="a"></i></span></div><div class="c"><span>18</span><span class="dots"></span></div><div class="c"><span>19</span><span class="dots"></span></div><div class="c"><span>20</span><span class="dots"></span></div><div class="c has"><span>21</span><span class="dots"><i class="a"></i></span></div><div class="c has"><span>22</span><span class="dots"><i class="a"></i></span></div><div class="c has"><span>23</span><span class="dots"><i class="g"></i></span></div><div class="c has sel today"><span>24</span><span class="dots"><i class="o"></i><i class="o"></i></span></div><div class="c"><span>25</span><span class="dots"></span></div><div class="c"><span>26</span><span class="dots"></span></div><div class="c"><span>27</span><span class="dots"></span></div><div class="c"><span>28</span><span class="dots"></span></div><div class="c"><span>29</span><span class="dots"></span></div><div class="c"><span>30</span><span class="dots"></span></div><div class="c"><span>31</span><span class="dots"></span></div></div>
+    <div class="range"><button class="chip on">כל החודש</button><button class="chip">יום 24</button></div>
+    <div class="summary"><span>18 דיווחים · 6 טרם דווחו</span><button>סמן הכל כדווח</button></div>
+    <div class="day"><div class="d"><b>24</b><span>חמישי</span></div>
+      <div class="entries">
+        <div class="entry" style="--c:#2563eb"><div class="meta"><b>גן 3</b><span class="todo">טרם דווח</span></div><p>פגישה עם הגננת על תכנית החנוכה והכנת פעילות חצר.</p></div>
+        <div class="entry" style="--c:#c2410c"><div class="meta"><b>גן 1</b><span class="todo">טרם דווח</span></div><p>מילוי טפסי מעקב חודשיים.</p></div>
+      </div></div>
+    <div class="day"><div class="d"><b>23</b><span>רביעי</span></div>
+      <div class="entries"><div class="entry" style="--c:#4d7c0f"><div class="meta"><b>גן 2</b><span class="sent">✓ דווח</span></div><p>סדנה להורים בנושא מעבר לכיתה א׳.</p></div></div></div>
+  </div>
+  <nav class="nav">
+    <a><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z"/></svg>היום</a>
+    <a class="on"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 9h6M9 13h6"/></svg>דיווחים<span class="badge">5</span></a>
+    <a><div class="fab"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></div></a>
+    <a><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>גאנט</a>
+    <a><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1-4 4-6 8-6s7 2 8 6"/></svg>אני</a>
+  </nav>
+</div></div>
+
+<!-- Gantt -->
+<div class="col"><span>גאנט – תצוגת יום (7, 8)</span>
+<div class="phone"><div class="status"><span>9:41</span><span>●●●</span></div>
+  <div class="scroll">
+    <div class="top"><div><div class="date">20–24 בדצמבר</div><h2>הגאנט שלי</h2><div class="sync"><i></i>נשמר בדרייב</div></div></div>
+    <div class="daytabs"><div><span>א</span><b>20</b></div><div><span>ב</span><b>21</b></div><div><span>ג</span><b>22</b></div><div><span>ד</span><b>23</b></div><div class="on today"><span>ה</span><b>24</b></div></div>
+    <div class="grid">
+      <div class="hr"><span>08:00</span></div><div class="hr"><span>09:00</span></div><div class="hr"><span>10:00</span></div><div class="hr"><span>11:00</span></div><div class="hr"><span>12:00</span></div><div class="hr"><span>13:00</span></div>
+      <div class="block" style="--c:#0f766e;top:6px;height:108px"><b>גן 3</b><span>08:00–09:45</span><br><span style="direction:rtl">מעטפת מקצועית</span></div>
+      <div class="block" style="--c:#2563eb;top:130px;height:56px"><b>פגישת הורים – גן 1</b><span>10:00–11:00</span></div>
+      <div class="nowline" style="top:140px"></div>
+      <div class="block" style="--c:#7c3aed;top:244px;height:48px"><b>ממשקים וניהול</b><span>12:00–13:00</span></div>
+    </div>
+  </div>
+  <div class="save"><button class="btn" style="background:var(--ink)">+ פעילות</button></div>
+  <nav class="nav">
+    <a><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z"/></svg>היום</a>
+    <a><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 9h6M9 13h6"/></svg>דיווחים<span class="badge">5</span></a>
+    <a><div class="fab"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></div></a>
+    <a class="on"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>גאנט</a>
+    <a><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1-4 4-6 8-6s7 2 8 6"/></svg>אני</a>
+  </nav>
+</div></div>
+
+</div>
+</body>
+</html>

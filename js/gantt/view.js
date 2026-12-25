@@ -40,14 +40,19 @@ function render() {
     const model = state.model;
     document.getElementById('gantt-week').value = model.week;
     document.getElementById('gantt-range').textContent = `${shortDate(model.week)}–${shortDate(shift(model.week, 4))}`;
-    document.getElementById('gantt-days').innerHTML = DAYS.map((day, index) => `<button type="button" data-day="${index}" class="${state.day === index ? 'is-active' : ''}" aria-pressed="${state.day === index}">${day}</button>`).join('');
+    const now = new Date();
+    const todayIso = iso(now);
+    const nowMinutes = now.getHours() * 60 + now.getMinutes();
+    const dayDate = index => shift(model.week, index);
+    document.getElementById('gantt-days').innerHTML = DAYS.map((day, index) => `<button type="button" data-day="${index}" class="${state.day === index ? 'is-active' : ''}${dayDate(index) === todayIso ? ' is-today' : ''}" aria-pressed="${state.day === index}" aria-label="${day} ${dayDate(index).slice(8)}.${dayDate(index).slice(5, 7)}"><span>${day}</span><b>${Number(dayDate(index).slice(8))}</b></button>`).join('');
     const hours = Array.from({ length: SLOTS_PER_DAY }, (_, slot) => `<div class="gantt-time${slot % 2 === 0 ? ' is-half-hour' : ' is-quarter'}">${time(DAY_START + slot * SLOT_MINUTES)}</div>`).join('');
     const layouts = DAYS.map((day, index) => lanes(model.events.filter(event => event.day === index)));
     const columns = DAYS.map((day, index) => {
         const layout = layouts[index];
         const slots = Array.from({ length: SLOTS_PER_DAY }, (_, slot) => `<button class="gantt-slot${slot % 2 === 0 ? ' is-half-hour' : ''}" type="button" data-slot="${slot}" data-day="${index}" aria-label="הוסף פעילות ביום ${day} בשעה ${time(DAY_START + slot * SLOT_MINUTES)}"></button>`).join('');
         const events = layout.events.map(event => eventMarkup(event, layout, model)).join('');
-        return `<div class="gantt-day ${index === state.day ? 'is-selected' : ''}"><div class="gantt-day-head"><strong>${day}</strong><span>${shortDate(shift(model.week, index))}</span></div><div class="gantt-day-body" data-column="${index}">${slots}${events}</div></div>`;
+        const nowLine = dayDate(index) === todayIso && nowMinutes >= DAY_START && nowMinutes <= DAY_END ? `<div class="gantt-now" style="top:${(nowMinutes - DAY_START) / SLOT_MINUTES * SLOT_PIXELS}px" aria-hidden="true"><span>${time(nowMinutes)}</span></div>` : '';
+        return `<div class="gantt-day ${index === state.day ? 'is-selected' : ''}"><div class="gantt-day-head"><strong>${day}</strong><span>${shortDate(shift(model.week, index))}</span></div><div class="gantt-day-body" data-column="${index}">${slots}${events}${nowLine}</div></div>`;
     }).join('');
     const tracks = layouts.map(layout => `minmax(${Math.max(140, layout.count * 115)}px, ${layout.count}fr)`).join(' ');
     document.getElementById('gantt-board').innerHTML = `<div class="gantt-times"><div class="gantt-day-head">שעות</div>${hours}</div><div class="gantt-week" style="grid-template-columns:${tracks}" tabindex="0" role="region" aria-label="לוח השבוע">${columns}</div>`;
@@ -236,6 +241,14 @@ function setupDragging(section) {
     };
     section.addEventListener('pointerup', drop);
     section.addEventListener('pointercancel', drop);
+}
+
+// Brings the part of the day that matters into view: the current time today, otherwise the first activity.
+export function scrollToFocus() {
+    const target = document.querySelector('.gantt-day.is-selected .gantt-now') || document.querySelector('.gantt-day.is-selected .gantt-event');
+    if (!target) return;
+    const top = target.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.35;
+    window.scrollTo({ top: Math.max(0, top), behavior: 'auto' });
 }
 
 export function setupView() {

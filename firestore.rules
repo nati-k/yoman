@@ -1,0 +1,66 @@
+rules_version = '2';
+
+// Management data only. Journal content lives in each user's own Google Sheet.
+//   users/{uid}  - one record per user. The user edits their details; admins manage role and blocked.
+//   usage/{id}   - append-only action log. Users can only add their own records; only admins read it.
+// The first admin is set by hand in the Firebase console: users/{uid}.role = "admin".
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', 'user') == 'admin';
+    }
+
+    function text(field, max) {
+      return !(field in request.resource.data)
+        || (request.resource.data[field] is string && request.resource.data[field].size() <= max);
+    }
+
+    function validDetails() {
+      return text('displayName', 80) && text('phone', 20) && text('position', 60) && text('note', 500)
+        && text('googleName', 200) && text('lastPlatform', 30)
+        && (!('gender' in request.resource.data) || request.resource.data.gender in ['f', 'm', 'n']);
+    }
+
+    match /users/{uid} {
+      allow read: if (signedIn() && request.auth.uid == uid) || isAdmin();
+
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['email', 'googleName', 'createdAt', 'lastSeenAt', 'lastPlatform', 'sessionCount', 'gender'])
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.lastSeenAt == request.time
+        && request.resource.data.sessionCount == 1
+        && validDetails();
+
+      // Users never touch email, createdAt, role or blocked.
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['googleName', 'lastSeenAt', 'lastPlatform', 'sessionCount', 'gender', 'displayName', 'phone', 'position', 'note', 'updatedAt'])
+        && (!('lastSeenAt' in request.resource.data.diff(resource.data).affectedKeys()) || request.resource.data.lastSeenAt == request.time)
+        && (!('updatedAt' in request.resource.data.diff(resource.data).affectedKeys()) || request.resource.data.updatedAt == request.time)
+        && (!('sessionCount' in request.resource.data.diff(resource.data).affectedKeys()) || request.resource.data.sessionCount == resource.data.get('sessionCount', 0) + 1)
+        && validDetails();
+
+      allow update, delete: if isAdmin();
+    }
+
+    match /usage/{id} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'email', 'action', 'details', 'at', 'clientAt', 'platform', 'sessionId'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.at == request.time
+        && request.resource.data.clientAt is timestamp
+        && request.resource.data.action is string && request.resource.data.action.size() <= 40
+        && request.resource.data.details is map;
+      allow read: if isAdmin();
+      allow update, delete: if false;
+    }
+  }
+}

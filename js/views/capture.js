@@ -3,9 +3,10 @@ import { createEntry, gardenById, saveAbsence, store, updateEntry } from '../dat
 import { registerActions } from '../ui/actions.js';
 import { runWrite } from '../ui/busy.js';
 import { $, escapeHtml, setPressed } from '../ui/dom.js';
+import { firstName, onProfileChange } from '../ui/profile.js';
 import { showToast } from '../ui/toast.js';
+import { say } from '../ui/voice.js';
 import { dateOffsetIso, todayIso } from '../utils/dates.js';
-import { setView } from './navigation.js';
 import { initMicButton, toggleSpeech } from './speech.js';
 
 let entryKind = 'report';
@@ -13,6 +14,8 @@ let editingEntry = null;
 let editingAbsence = null;
 let selectedActivities = [];
 let pendingDraftGardenId = null;
+let gardensExpanded = false;
+const VISIBLE_GARDEN_CHIPS = 5;
 
 export const activityColor = activity => ACTIVITY_COLORS[activity] || '#64748b';
 export const splitActivities = value => (value || '').split(',').map(item => item.trim()).filter(Boolean);
@@ -25,7 +28,7 @@ export function initCapture() {
     document.querySelectorAll('#kind-chips .chip').forEach(chip => chip.addEventListener('click', () => {
         if (!editingEntry && !editingAbsence) setEntryKind(chip.dataset.kind);
     }));
-    document.querySelectorAll('#date-chips .chip').forEach(chip => chip.addEventListener('click', () => {
+    document.querySelectorAll('#date-chips .chip[data-offset]').forEach(chip => chip.addEventListener('click', () => {
         $('entry-date').value = dateOffsetIso(Number(chip.dataset.offset));
         syncDateChips();
         saveDraft();
@@ -37,6 +40,21 @@ export function initCapture() {
     $('entry-date').addEventListener('input', syncDateChips);
     $('entry-garden').addEventListener('change', event => {
         if (event.target.value) localStorage.setItem(STORAGE_KEYS.lastGarden, event.target.value);
+        syncGardenChips();
+    });
+    $('garden-chips').addEventListener('click', event => {
+        if (event.target.closest('[data-garden-more]')) { gardensExpanded = true; renderGardenChips(); return; }
+        const chip = event.target.closest('[data-garden-chip]');
+        if (!chip) return;
+        $('entry-garden').value = chip.dataset.gardenChip;
+        $('entry-garden').dispatchEvent(new Event('change'));
+        saveDraft();
+    });
+    $('edit-sheet').addEventListener('click', event => { if (event.target === $('edit-sheet')) $('edit-sheet').close(); });
+    // Closing the sheet any way at all (Escape, backdrop, X) abandons the edit.
+    $('edit-sheet').addEventListener('close', () => {
+        $('view-capture').append($('capture-form'));
+        if (editingEntry || editingAbsence) cancelEdit();
     });
     $('entry-text').addEventListener('keydown', event => {
         if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
@@ -53,9 +71,10 @@ export function initCapture() {
     registerActions({
         'save-entry': saveCurrent,
         'cancel-edit': cancelEdit,
+        'close-edit-sheet': () => $('edit-sheet').close(),
         'toggle-mic': button => toggleSpeech($('entry-text'), button, transcript => {
             const garden = findGardenInText(transcript, store.gardens);
-            if (garden) $('entry-garden').value = String(garden.id);
+            if (garden) { $('entry-garden').value = String(garden.id); syncGardenChips(); }
             saveDraft();
         })
     });
@@ -64,6 +83,17 @@ export function initCapture() {
     renderActivityPicker();
     restoreDraft();
     syncDateChips();
+    renderGreeting();
+    onProfileChange(() => { renderGreeting(); updateEditControls(); });
+}
+
+function renderGreeting() {
+    const now = new Date();
+    const hour = now.getHours();
+    const salutation = hour >= 5 && hour < 11 ? 'בוקר טוב' : hour >= 11 && hour < 17 ? 'צהריים טובים' : hour >= 17 && hour < 21 ? 'ערב טוב' : 'לילה טוב';
+    const name = firstName();
+    $('greet-title').textContent = name ? `${salutation}, ${name}` : salutation;
+    $('greet-when').textContent = now.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' });
 }
 
 export function renderCapture() {
@@ -73,7 +103,35 @@ export function renderCapture() {
 
 function syncDateChips() {
     const value = $('entry-date').value;
-    document.querySelectorAll('#date-chips .chip').forEach(chip => setPressed(chip, dateOffsetIso(Number(chip.dataset.offset)) === value));
+    let matched = false;
+    document.querySelectorAll('#date-chips .chip[data-offset]').forEach(chip => {
+        const on = dateOffsetIso(Number(chip.dataset.offset)) === value;
+        matched ||= on;
+        setPressed(chip, on);
+    });
+    const custom = !matched && Boolean(value);
+    $('date-other').classList.toggle('is-active', custom);
+    $('date-other-label').textContent = custom ? new Date(`${value}T00:00`).toLocaleDateString('he-IL', { day: 'numeric', month: 'long' }) : 'תאריך אחר';
+}
+
+// Gardens are picked from chips; the hidden select stays the single source of truth the rest of the code reads.
+function renderGardenChips() {
+    const selected = $('entry-garden').value;
+    const lastId = localStorage.getItem(STORAGE_KEYS.lastGarden);
+    const ordered = [...store.gardens].sort((first, second) => (String(second.id) === lastId) - (String(first.id) === lastId));
+    const needsMore = ordered.length > VISIBLE_GARDEN_CHIPS;
+    const selectedIndex = ordered.findIndex(garden => String(garden.id) === selected);
+    if (needsMore && selectedIndex >= VISIBLE_GARDEN_CHIPS - 1) gardensExpanded = true;
+    const shown = needsMore && !gardensExpanded ? ordered.slice(0, VISIBLE_GARDEN_CHIPS - 1) : ordered;
+    $('garden-chips').innerHTML = shown.map(garden => `<button type="button" class="chip${String(garden.id) === selected ? ' is-active' : ''}" data-garden-chip="${garden.id}" aria-pressed="${String(garden.id) === selected}">${escapeHtml(garden.name)}</button>`).join('')
+        + (needsMore && !gardensExpanded ? `<button type="button" class="chip chip-more" data-garden-more>עוד גנים (${ordered.length - shown.length})</button>` : '');
+}
+
+function syncGardenChips() {
+    const selected = $('entry-garden').value;
+    const selectedIsHidden = selected && !$('garden-chips').querySelector(`[data-garden-chip="${selected}"]`);
+    if (selectedIsHidden) { renderGardenChips(); return; }
+    document.querySelectorAll('#garden-chips [data-garden-chip]').forEach(chip => setPressed(chip, chip.dataset.gardenChip === selected));
 }
 
 function setEntryKind(kind) {
@@ -87,7 +145,7 @@ function setEntryKind(kind) {
 
 function updateEditControls() {
     const isEditing = Boolean(editingEntry || editingAbsence);
-    $('save-btn').textContent = editingAbsence ? 'עדכן היעדרות' : editingEntry ? 'עדכן דיווח' : entryKind === 'report' ? 'שמור עדכון' : 'שמור היעדרות';
+    $('save-btn').textContent = say(editingAbsence ? 'updateAbsence' : editingEntry ? 'updateEntry' : entryKind === 'report' ? 'save' : 'saveAbsence');
     $('cancel-edit-btn').hidden = !isEditing;
     document.querySelectorAll('#kind-chips .chip').forEach(chip => { chip.disabled = isEditing && !chip.classList.contains('is-active'); });
 }
@@ -119,6 +177,7 @@ function renderGardenSelect() {
         if (draftGarden) select.value = String(draftGarden.id);
         pendingDraftGardenId = null;
     }
+    renderGardenChips();
 }
 
 function saveDraft() {
@@ -157,6 +216,16 @@ function resetReportForm() {
     localStorage.removeItem(STORAGE_KEYS.draft);
 }
 
+function openEditSheet(title) {
+    $('edit-sheet-title').textContent = title;
+    $('edit-sheet-body').append($('capture-form'));
+    if (!$('edit-sheet').open) $('edit-sheet').showModal();
+}
+
+function closeEditSheet() {
+    if ($('edit-sheet').open) $('edit-sheet').close();
+}
+
 export function cancelEdit() {
     const wasEditingAbsence = Boolean(editingAbsence);
     editingEntry = null;
@@ -165,6 +234,7 @@ export function cancelEdit() {
     resetReportForm();
     if (wasEditingAbsence) setEntryKind('report');
     updateEditControls();
+    closeEditSheet();
 }
 
 export function startEditEntry(entry) {
@@ -173,13 +243,14 @@ export function startEditEntry(entry) {
     setEntryKind('report');
     renderGardenSelect();
     $('entry-garden').value = String(entry.gardenId);
+    renderGardenChips();
     $('entry-date').value = entry.date;
     $('entry-text').value = entry.text;
     selectedActivities = splitActivities(entry.activity);
     renderActivityPicker();
     syncDateChips();
     updateEditControls();
-    setView('capture');
+    openEditSheet('עריכת דיווח');
     $('entry-text').focus();
 }
 
@@ -191,7 +262,7 @@ export function startEditAbsence(absence) {
     $('absence-to').value = absence.to;
     $('absence-note').value = absence.note;
     updateEditControls();
-    setView('capture');
+    openEditSheet('עריכת היעדרות');
     $('absence-from').focus();
 }
 
@@ -217,13 +288,16 @@ async function saveReport() {
     const entry = editingEntry;
     const saved = await runWrite(
         () => (entry ? updateEntry(entry, { gardenId, date, text, activity }) : createEntry({ gardenId, date, text, activity })),
-        { success: entry ? 'הדיווח עודכן' : 'הדיווח נשמר' }
+        { success: entry ? 'הדיווח עודכן' : undefined }
     );
     if (!saved) return;
     localStorage.setItem(STORAGE_KEYS.lastGarden, String(gardenId));
     editingEntry = null;
     resetReportForm();
     updateEditControls();
+    closeEditSheet();
+    // The garden stays selected, so a second entry for the same place is one tap away.
+    if (!entry) showToast('הדיווח נשמר', false, { actionLabel: 'הוסף עוד', onAction: () => $('entry-text').focus() });
 }
 
 async function saveCurrentAbsence() {
@@ -238,6 +312,7 @@ async function saveCurrentAbsence() {
     editingAbsence = null;
     resetAbsenceForm();
     updateEditControls();
+    closeEditSheet();
 }
 
 // Longest name wins and a trailing digit blocks a match, so "גן 10" never resolves to "גן 1".

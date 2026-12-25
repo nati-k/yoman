@@ -1,6 +1,7 @@
 import { ABSENCE_COLOR } from '../config.js';
 import { store } from '../data/repository.js';
 import { $, escapeHtml } from '../ui/dom.js';
+import { todayIso } from '../utils/dates.js';
 
 const WEEKDAYS = ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש'];
 let month = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
@@ -70,7 +71,7 @@ export function renderCalendar(options) {
         const dots = ids.map((id, index) => `<span class="calendar-dot" style="background:${colors.get(id)}" title="${escapeHtml(names[index])}"></span>`).join('') +
             (absent ? `<span class="calendar-dot is-absence" style="background:${ABSENCE_COLOR}" title="חופשה / מחלה"></span>` : '');
         const label = `${day} ${monthName}${ids.length ? `, ${ids.length} גנים עם עדכון` : ''}${absent ? ', חופשה או מחלה' : ''}`;
-        const classes = `calendar-day${ids.length || absent ? ' has-reports' : ''}${date === options.selectedDate ? ' is-selected' : ''}`;
+        const classes = `calendar-day${ids.length || absent ? ' has-reports' : ''}${date === options.selectedDate ? ' is-selected' : ''}${date === todayIso() ? ' is-today' : ''}`;
         cells.push(`<button type="button" class="${classes}" data-date="${date}" aria-label="${escapeHtml(label)}" title="${escapeHtml([...names, ...(absent ? ['חופשה / מחלה'] : [])].join(', ') || String(day))}"><span class="calendar-day-number">${day}</span><span class="calendar-dots">${dots}</span></button>`);
     }
     calendar.innerHTML = cells.join('');

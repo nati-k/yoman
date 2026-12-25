@@ -24,12 +24,25 @@ export const ACTIVITY_COLORS = {
 export const ACTIVITIES = Object.keys(ACTIVITY_COLORS);
 export const ABSENCE_COLOR = '#475569';
 
+// Management backend (user table, usage log, admin portal). Journal data never goes here; it stays in
+// Google Sheets. With an empty apiKey the app runs exactly as before, without Firebase.
+export const FIREBASE_CONFIG = {
+    apiKey: '',
+    authDomain: '',
+    projectId: '',
+    appId: ''
+};
+export const FIREBASE_SDK_URL = 'https://www.gstatic.com/firebasejs/13.5.1';
+
 export const STORAGE_KEYS = {
     token: 'yoman_access_token',
     tokenExpiry: 'yoman_token_expiry',
     sheetId: 'yoman_sheet_id',
     draft: 'yoman_draft',
-    lastGarden: 'yoman_last_garden'
+    lastGarden: 'yoman_last_garden',
+    profile: 'yoman_profile',
+    voice: 'yoman_voice',
+    account: 'yoman_account'
 };
 
 export const UNDO_DELAY_MS = 5000;

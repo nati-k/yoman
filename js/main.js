@@ -1,4 +1,4 @@
-import { AuthExpiredError, clearToken, hasValidToken, onAuthExpired, requestToken } from './google/auth.js';
+import { AuthExpiredError, clearToken, hasValidToken, onAuthExpired, requestToken, takeRedirectError, usesRedirectLogin } from './google/auth.js';
 import { setSpreadsheetId } from './google/sheets.js';
 import { onStoreChange, openJournal, resetStore, store } from './data/repository.js';
 import { initActions, registerActions } from './ui/actions.js';
@@ -7,6 +7,10 @@ import { openDialog } from './ui/dialog.js';
 import { $ } from './ui/dom.js';
 import { hydrateIcons } from './ui/icons.js';
 import { initMenus } from './ui/menu.js';
+import { cachedAccount, initManagement, onAccountChange, startManagement, stopManagement, track } from './firebase/index.js';
+import { clearProfile, getProfile, initProfile, loadProfile } from './ui/profile.js';
+import { getGender, hasChosenGender } from './ui/voice.js';
+import { initSyncStatus } from './ui/sync-status.js';
 import { showToast } from './ui/toast.js';
 import { initCalendar } from './views/calendar.js';
 import { initCapture, renderCapture } from './views/capture.js';
@@ -15,23 +19,46 @@ import { getCurrentView, initNavigation, onViewShown, setView } from './views/na
 import { commitPendingDeletion, initReports, renderReports, resetReports } from './views/reports.js';
 import * as gantt from './gantt/index.js';
 
+// A user blocked by an admin sees only a "no access" screen. Remembered per account so it holds on the
+// next launch even before the management backend answers.
+let blocked = false;
+
 function showScreen(name) {
-    ['auth', 'loading', 'app'].forEach(screen => { $(`${screen}-screen`).hidden = screen !== name; });
+    ['auth', 'loading', 'app', 'blocked'].forEach(screen => { $(`${screen}-screen`).hidden = screen !== name; });
+}
+
+function setBlocked(value) {
+    if (value === blocked) return;
+    blocked = value;
+    if (blocked) {
+        track('blocked_open');
+        ['profile-sheet', 'gardens-sheet'].forEach(id => $(id)?.close());
+        if (!$('app-screen').hidden) showScreen('blocked');
+    } else if (!$('blocked-screen').hidden) {
+        showScreen('app');
+    }
 }
 
 async function loadApp() {
     showScreen('loading');
+    blocked = cachedAccount(getProfile().email)?.blocked === true;
     try {
         const opened = await openJournal({
-            confirmCreate: () => openDialog({
-                title: 'לא נמצא קובץ נתונים',
-                text: "לא נמצא בדרייב קובץ בשם 'יומן ליווי גנים'. האם ליצור קובץ חדש עם 6 גנים לדוגמה?",
-                confirmLabel: 'צור קובץ'
-            })
+            confirmCreate: async () => {
+                const create = await openDialog({
+                    title: 'לא נמצא קובץ נתונים',
+                    text: "לא נמצא בדרייב קובץ בשם 'יומן ליווי גנים'. האם ליצור קובץ חדש עם 6 גנים לדוגמה?",
+                    confirmLabel: 'צור קובץ'
+                });
+                if (create) track('journal_create');
+                return create;
+            }
         });
         if (!opened) { await logout(); return; }
         $('reconnect-banner').hidden = true;
-        showScreen('app');
+        showScreen(blocked ? 'blocked' : 'app');
+        track(blocked ? 'blocked_open' : 'app_open', { view: getCurrentView() });
+        loadProfile().then(() => startManagement({ ...getProfile(), gender: hasChosenGender() ? getGender() : '' }));
     } catch (error) {
         console.error(error);
         showScreen('auth');
@@ -42,12 +69,14 @@ async function loadApp() {
 }
 
 async function login() {
+    if (usesRedirectLogin()) { $('loading-text').textContent = 'מעביר ל-Google...'; showScreen('loading'); }
     try {
         await requestToken();
     } catch (error) {
         showToast(`שגיאת התחברות: ${error.message}`, true);
         return;
     }
+    track('login');
     await loadApp();
 }
 
@@ -59,16 +88,21 @@ async function reconnect() {
         return;
     }
     $('reconnect-banner').hidden = true;
+    track('reconnect');
     if (!store.gardens.length) await loadApp();
     else showToast('החיבור חודש. אפשר לנסות שוב את הפעולה.');
 }
 
 async function logout() {
+    $('profile-sheet').close();
     if (gantt.isSaving() || isBusy()) {
         showToast('השמירה בדרייב עדיין מתבצעת. נסה להתנתק בסיום השמירה.', true);
         return;
     }
     await commitPendingDeletion();
+    stopManagement();
+    blocked = false;
+    clearProfile();
     gantt.reset();
     resetReports();
     resetStore();
@@ -99,6 +133,8 @@ function boot() {
     hydrateIcons();
     initActions();
     initMenus();
+    initSyncStatus();
+    initProfile();
     initNavigation();
     initCapture();
     initCalendar();
@@ -108,15 +144,19 @@ function boot() {
 
     onStoreChange(renderAll);
     onViewShown('reports', renderReports);
-    onViewShown('gantt', gantt.open);
+    onViewShown('gantt', gantt.show);
     // An expired session keeps the user on the current screen; they reconnect with one click.
     onAuthExpired(() => {
         if (!$('app-screen').hidden) $('reconnect-banner').hidden = false;
     });
     registerActions({ login, logout, reconnect });
+    initManagement();
+    onAccountChange(account => { if (account) setBlocked(account.blocked); });
 
     if (hasValidToken()) loadApp();
     else showScreen('auth');
+    const redirectError = takeRedirectError();
+    if (redirectError) showToast(redirectError, true);
     registerServiceWorker();
 }
 

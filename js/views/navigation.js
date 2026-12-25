@@ -1,3 +1,5 @@
+import { track } from '../firebase/index.js';
+
 const viewHooks = {};
 let currentView = 'capture';
 
@@ -21,5 +23,8 @@ export function setView(view) {
 }
 
 export function initNavigation() {
-    document.querySelectorAll('.nav-btn').forEach(button => button.addEventListener('click', () => setView(button.dataset.view)));
+    document.querySelectorAll('.nav-btn').forEach(button => button.addEventListener('click', () => {
+        setView(button.dataset.view);
+        track('view_open', { view: button.dataset.view });
+    }));
 }

@@ -295,7 +295,7 @@ test('creates, reports, moves, edits, and deletes a report with undo support', a
   const mock = makeMockGoogle();
   await openJournal(page, mock);
 
-  await page.locator('#entry-garden').selectOption('101');
+  await page.locator('[data-garden-chip="101"]').click();
   await page.locator('#entry-text').fill('פגישת צוות חדשה');
   await page.getByLabel('מעטפת מקצועית').check();
   await page.locator('#save-btn').click();
@@ -310,8 +310,8 @@ test('creates, reports, moves, edits, and deletes a report with undo support', a
 
   await card.locator('[data-menu-toggle]').click();
   await card.getByRole('button', { name: 'עריכה' }).click();
-  await expect(page.locator('#view-capture')).toHaveClass(/is-active/);
-  await page.locator('#entry-garden').selectOption('102');
+  await expect(page.locator('#edit-sheet')).toBeVisible();
+  await page.locator('[data-garden-chip="102"]').click();
   await page.locator('#entry-text').fill('פגישת צוות עודכנה');
   await page.locator('#save-btn').click();
   await expect(page.locator('#toast-text')).toContainText('הדיווח עודכן');
@@ -355,7 +355,8 @@ test('creates, edits, and deletes a vacation absence', async ({ page }) => {
   await page.locator('[data-range="all"]').click();
   let card = page.locator('.entry-card').filter({ hasText: 'חופשה משפחתית' });
   await expect(card).toBeVisible();
-  await card.getByRole('button', { name: 'עריכת היעדרות' }).click();
+  await card.locator('[data-menu-toggle]').click();
+  await card.getByRole('button', { name: 'עריכה' }).click();
   await page.locator('#absence-note').fill('חופשה עודכנה');
   await page.locator('#save-btn').click();
   await expect(page.locator('#toast-text')).toContainText('ההיעדרות נשמרה');
@@ -364,7 +365,8 @@ test('creates, edits, and deletes a vacation absence', async ({ page }) => {
   await page.getByRole('button', { name: 'דיווחים' }).click();
   await page.locator('[data-range="all"]').click();
   card = page.locator('.entry-card').filter({ hasText: 'חופשה עודכנה' });
-  await card.getByRole('button', { name: 'מחיקת היעדרות' }).click();
+  await card.locator('[data-menu-toggle]').click();
+  await card.getByRole('button', { name: 'מחיקה' }).click();
   await page.getByRole('button', { name: 'בטל' }).click();
   await expect(page.locator('.entry-card').filter({ hasText: 'חופשה עודכנה' })).toBeVisible();
 });
@@ -374,6 +376,7 @@ test('adds, renames, and deletes gardens while keeping attendance linked', async
   await openJournal(page, mock);
 
   await page.getByRole('button', { name: 'דיווחים' }).click();
+  await page.locator('#profile-btn').click();
   await page.getByRole('button', { name: 'ניהול גנים' }).click();
   await page.getByRole('button', { name: /הוסף גן/ }).click();
   await page.locator('#dialog-input').fill('גן חדש');
@@ -425,6 +428,212 @@ test('creates a Gantt activity, saves it to Drive, and reloads the saved week', 
   await expect(page.locator('#gantt-status')).toContainText('נשמר בדרייב');
 });
 
+test('addresses the reader by the form of Hebrew they choose, and remembers it', async ({ page }) => {
+  await openJournal(page, makeMockGoogle());
+  await expect(page.locator('#save-btn')).toHaveText('שמירה ביומן');
+  await page.locator('#ask-gender').click();
+  await page.getByRole('button', { name: 'בלשון נקבה' }).click();
+  await page.getByRole('button', { name: 'סגירה' }).click();
+  await expect(page.locator('#save-btn')).toHaveText('שמרי ביומן');
+  await expect(page.locator('#ask-gender')).toBeHidden();
+  await page.reload();
+  await expect(page.locator('#save-btn')).toHaveText('שמרי ביומן');
+});
+
+test.describe('management backend', () => {
+  // The service worker would answer reloads itself, bypassing the routed config.js.
+  test.use({ serviceWorkers: 'block' });
+  const SDK = 'https://www.gstatic.com/firebasejs/13.5.1';
+  const EMAIL = 'teacher@example.com';
+
+  // A tiny in-page stand-in for the Firebase SDK. It keeps the user table and usage log on window.__fb,
+  // and window.__fbAdmin(changes) plays an admin editing the user's record from the portal.
+  const FAKE_SDK = {
+    app: `export const initializeApp = config => ({ config });`,
+    auth: `
+      const fb = window.__fb;
+      export const indexedDBLocalPersistence = {};
+      export const browserLocalPersistence = {};
+      export const initializeAuth = () => (fb.auth = { currentUser: null, authStateReady: async () => {} });
+      export const GoogleAuthProvider = { credential: (idToken, accessToken) => ({ accessToken }) };
+      export async function signInWithCredential(auth, credential) {
+        fb.signIns.push(credential.accessToken);
+        auth.currentUser = { uid: 'uid-1', email: '${EMAIL}' };
+        return { user: auth.currentUser };
+      }
+      export async function signOut(auth) { auth.currentUser = null; fb.signedOut = true; }`,
+    firestore: `
+      const fb = window.__fb;
+      const resolve = (current = {}, changes) => {
+        const next = { ...current };
+        for (const [key, value] of Object.entries(changes)) {
+          next[key] = value === '__server__' ? new Date().toISOString() : value?.__increment ? (current[key] || 0) + value.__increment : value;
+        }
+        return next;
+      };
+      const emit = path => fb.listeners[path]?.({ exists: () => Boolean(fb.users[path]), data: () => fb.users[path] });
+      window.__fbAdmin = changes => { fb.users['users/uid-1'] = resolve(fb.users['users/uid-1'], changes); emit('users/uid-1'); };
+      export const persistentLocalCache = () => ({});
+      export const persistentMultipleTabManager = () => ({});
+      export const initializeFirestore = () => ({});
+      export const serverTimestamp = () => '__server__';
+      export const increment = amount => ({ __increment: amount });
+      export const doc = (db, ...path) => ({ path: path.join('/') });
+      export const collection = (db, name) => ({ name });
+      export async function addDoc(ref, data) { fb.usage.push(JSON.parse(JSON.stringify(data))); }
+      export async function getDoc(ref) { const data = fb.users[ref.path]; return { exists: () => Boolean(data), data: () => data }; }
+      export async function setDoc(ref, data) { fb.users[ref.path] = resolve({}, data); emit(ref.path); }
+      export async function updateDoc(ref, data) { fb.users[ref.path] = resolve(fb.users[ref.path], data); emit(ref.path); }
+      export function onSnapshot(ref, next) { fb.listeners[ref.path] = next; emit(ref.path); return () => delete fb.listeners[ref.path]; }`
+  };
+
+  async function enableFirebase(page, { available = true } = {}) {
+    await page.route('**/js/config.js', async route => {
+      const original = await (await route.fetch()).text();
+      await route.fulfill({ contentType: 'text/javascript', body: original.replace("apiKey: ''", "apiKey: 'test-key'").replace("projectId: ''", "projectId: 'test-project'") });
+    });
+    await page.route(`${SDK}/**`, route => {
+      if (!available) return route.abort();
+      const name = route.request().url().match(/firebase-(\w+)\.js$/)[1];
+      return route.fulfill({ contentType: 'text/javascript', body: FAKE_SDK[name], headers: { 'access-control-allow-origin': '*' } });
+    });
+    await page.addInitScript(() => {
+      const saved = JSON.parse(sessionStorage.getItem('fb') || 'null');
+      window.__fb = { users: saved?.users || {}, usage: [], listeners: {}, signIns: [] };
+      // The fake user table survives reloads, like the real one.
+      window.addEventListener('pagehide', () => sessionStorage.setItem('fb', JSON.stringify({ users: window.__fb.users })));
+    });
+  }
+
+  async function openWithFirebase(page, options) {
+    const mock = makeMockGoogle();
+    await installGoogleMock(page, mock);
+    await page.route('https://www.googleapis.com/drive/v3/about**', route => route.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify({ user: { permissionId: 'mock-account', displayName: 'Ronit Levi', emailAddress: EMAIL } })
+    }));
+    await enableFirebase(page, options);
+    await page.goto(`${BASE_URL}/index.html`);
+    await expect(page.locator('#app-screen')).toBeVisible();
+    return mock;
+  }
+
+  const usage = page => page.evaluate(() => window.__fb.usage);
+  const userRecord = page => page.evaluate(() => window.__fb.users['users/uid-1']);
+
+  test('creates the user record and logs every action in the background', async ({ page }) => {
+    await openWithFirebase(page);
+    await expect.poll(async () => (await userRecord(page))?.email).toBe(EMAIL);
+    const record = await userRecord(page);
+    expect(record).toMatchObject({ googleName: 'Ronit Levi', sessionCount: 1 });
+    expect(record.role).toBeUndefined();
+    expect(await page.evaluate(() => window.__fb.signIns)).toEqual(['mock-access-token']);
+
+    await page.locator('#entry-garden').selectOption('101');
+    await page.locator('#entry-text').fill('ביקור בגן');
+    await page.getByLabel('מעטפת מקצועית').check();
+    await page.locator('#save-btn').click();
+    await expect(page.locator('#toast-text')).toContainText('הדיווח נשמר');
+    await page.getByRole('button', { name: 'דיווחים' }).click();
+
+    await expect.poll(async () => (await usage(page)).map(item => item.action)).toEqual(['app_open', 'entry_create', 'view_open']);
+    const entry = (await usage(page))[1];
+    expect(entry).toMatchObject({ uid: 'uid-1', email: EMAIL, at: '__server__', details: { garden: 'גן א', text: 'ביקור בגן', activity: 'מעטפת מקצועית' } });
+    expect(entry.sessionId).toBeTruthy();
+  });
+
+  test('lets the user edit their details and address form from the profile', async ({ page }) => {
+    await openWithFirebase(page);
+    await page.locator('#profile-btn').click();
+    const form = page.locator('#details-form');
+    await expect(form).toBeVisible();
+    await form.getByLabel('שם לתצוגה').fill('רונית לוי');
+    await form.getByLabel('טלפון').fill('050-1234567');
+    await form.getByLabel('תפקיד').fill('מדריכה');
+    await form.getByRole('button', { name: 'שמירת פרטים' }).click();
+    await expect(page.locator('#toast-text')).toContainText('הפרטים נשמרו');
+    await page.getByRole('button', { name: 'בלשון נקבה' }).click();
+
+    await expect.poll(() => userRecord(page)).toMatchObject({ displayName: 'רונית לוי', phone: '050-1234567', position: 'מדריכה', gender: 'f' });
+    await expect(page.locator('#profile-name')).toHaveText('רונית לוי');
+    await expect(page.locator('#profile-btn')).toHaveText('ר');
+    const actions = (await usage(page)).map(item => item.action);
+    expect(actions).toEqual(expect.arrayContaining(['profile_update', 'gender_change']));
+  });
+
+  test('shows a no-access screen while an admin blocks the user', async ({ page }) => {
+    await openWithFirebase(page);
+    await expect.poll(async () => (await userRecord(page))?.email).toBe(EMAIL);
+    await page.evaluate(() => window.__fbAdmin({ blocked: true }));
+    await expect(page.locator('#blocked-screen')).toBeVisible();
+    await expect(page.locator('#app-screen')).toBeHidden();
+
+    // Remembered for the next launch, before Firebase answers.
+    await page.reload();
+    await expect(page.locator('#blocked-screen')).toBeVisible();
+    await expect.poll(async () => (await usage(page)).map(item => item.action)).toContain('blocked_open');
+
+    await page.evaluate(() => window.__fbAdmin({ blocked: false }));
+    await expect(page.locator('#app-screen')).toBeVisible();
+  });
+
+  test('works exactly as before when Firebase cannot be reached', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', error => errors.push(error));
+    await openWithFirebase(page, { available: false });
+    await page.locator('#entry-garden').selectOption('101');
+    await page.locator('#entry-text').fill('בלי רשת לניהול');
+    await page.getByLabel('מעטפת מקצועית').check();
+    await page.locator('#save-btn').click();
+    await expect(page.locator('#toast-text')).toContainText('הדיווח נשמר');
+    await page.locator('#profile-btn').click();
+    await expect(page.locator('#details-form')).toBeHidden();
+    expect(errors).toEqual([]);
+  });
+});
+
+test.describe('home-screen app sign-in', () => {
+  const signedOutMock = async (page, mock) => {
+    await page.route('https://accounts.google.com/**', route => mock.handle(route));
+    await page.route('https://www.googleapis.com/**', route => mock.handle(route));
+    await page.route('https://sheets.googleapis.com/**', route => mock.handle(route));
+  };
+
+  test('signs in by redirect, because the Google popup does not open in a home-screen app', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'standalone', { value: true });
+      Object.defineProperty(Crypto.prototype, 'randomUUID', { value: undefined });
+    });
+    await signedOutMock(page, makeMockGoogle());
+    await page.goto(`${BASE_URL}/index.html`);
+    const request = page.waitForRequest(req => req.url().startsWith('https://accounts.google.com/o/oauth2/v2/auth'));
+    await page.locator('[data-action="login"]').click();
+    const params = new URL((await request).url()).searchParams;
+    expect(params.get('response_type')).toBe('token');
+    expect(params.get('redirect_uri')).toBe(`${BASE_URL}/`);
+    expect(params.get('scope')).toContain('spreadsheets');
+    expect(params.get('state')).toBeTruthy();
+  });
+
+  test('opens the journal with the token Google returns, and clears it from the address bar', async ({ page }) => {
+    await page.addInitScript(() => {
+      if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('yoman_oauth_state', 'state-1'); }
+    });
+    await signedOutMock(page, makeMockGoogle());
+    await page.goto(`${BASE_URL}/index.html#access_token=redirect-token&token_type=Bearer&expires_in=3600&state=state-1`);
+    await expect(page.locator('#app-screen')).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem('yoman_access_token'))).toBe('redirect-token');
+    expect(await page.evaluate(() => location.hash)).toBe('');
+  });
+
+  test('ignores a fragment that did not come from our own sign-in request', async ({ page }) => {
+    await signedOutMock(page, makeMockGoogle());
+    await page.goto(`${BASE_URL}/index.html#access_token=forged&state=unknown`);
+    await expect(page.locator('#auth-screen')).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem('yoman_access_token'))).toBeNull();
+  });
+});
+
 test.describe('mobile layout', () => {
   test.use({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true });
 
@@ -447,5 +656,29 @@ test.describe('mobile layout', () => {
     await page.locator('#entry-text').blur();
     await expect(nav).toBeVisible();
     expect(await saveBar.evaluate(element => getComputedStyle(element).position)).toBe('sticky');
+  });
+
+  test('shows one Gantt day at a time and switches with the day tabs', async ({ page }) => {
+    await openJournal(page, makeMockGoogle());
+    await page.getByRole('button', { name: 'גאנט למדריכה' }).click();
+    await expect(page.locator('#gantt-days button')).toHaveCount(5);
+    await expect(page.locator('.gantt-day:visible')).toHaveCount(1);
+    await page.locator('#gantt-days [data-day="3"]').click();
+    await expect(page.locator('.gantt-day:visible .gantt-day-head strong')).toHaveText('רביעי');
+  });
+
+  test('filters reports from the filter sheet and counts the active filters', async ({ page }) => {
+    await openJournal(page, makeMockGoogle());
+    await page.getByRole('button', { name: 'דיווחים' }).click();
+    await page.locator('[data-range="all"]').click();
+    await expect(page.locator('#filter-count')).toBeHidden();
+    await page.locator('#filter-open').click();
+    await page.locator('#filter-unreported').click();
+    await page.getByRole('button', { name: 'הצג תוצאות' }).click();
+    await expect(page.locator('#filter-count')).toHaveText('1');
+    await page.locator('#filter-open').click();
+    await page.getByRole('button', { name: 'נקה סינון' }).click();
+    await page.getByRole('button', { name: 'הצג תוצאות' }).click();
+    await expect(page.locator('#filter-count')).toBeHidden();
   });
 });

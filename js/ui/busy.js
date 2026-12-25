@@ -25,7 +25,8 @@ export function runWrite(task, { busyLabel = 'שומר...', success, failure = '
         } catch (error) {
             console.error(error);
             setSyncState('error', 'שגיאת סנכרון');
-            showToast(error instanceof AuthExpiredError ? error.message : `${failure}: ${error.message}`, true);
+            // A failure stays on screen long enough to read, and the header keeps showing the error state.
+            showToast(error instanceof AuthExpiredError ? error.message : `${failure}: ${error.message}`, true, { duration: 7000 });
             return false;
         } finally {
             pendingCount--;

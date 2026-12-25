@@ -6,6 +6,7 @@ import { openDialog } from '../ui/dialog.js';
 import { $, emptyState, escapeHtml, setPressed } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { showToast } from '../ui/toast.js';
+import { say } from '../ui/voice.js';
 import { formatDateRange, formatDayHeading, toIsoDate } from '../utils/dates.js';
 import { renderCalendar, resetCalendarMonth } from './calendar.js';
 import { activityColor, forgetItem, splitActivities, startEditAbsence, startEditEntry } from './capture.js';
@@ -24,7 +25,11 @@ export function initReports() {
     document.querySelectorAll('#range-chips .chip').forEach(chip => chip.addEventListener('click', () => {
         rangeMode = chip.dataset.range;
         renderReports();
+        // A custom range needs its dates, which live in the filter sheet.
+        if (rangeMode === 'custom') $('filters-sheet').showModal();
     }));
+    const filtersSheet = $('filters-sheet');
+    filtersSheet.addEventListener('click', event => { if (event.target === filtersSheet) filtersSheet.close(); });
     $('filter-unreported').addEventListener('click', () => {
         onlyUnreported = !onlyUnreported;
         renderReports();
@@ -40,6 +45,8 @@ export function initReports() {
         if (toggle) toggleReported(findEntry(toggle.dataset.id), toggle.checked);
     });
     registerActions({
+        'open-filters': () => filtersSheet.showModal(),
+        'close-filters': () => filtersSheet.close(),
         'clear-filters': clearFilters,
         'entry-edit': button => startEditEntry(findEntry(button.dataset.id)),
         'entry-delete': button => scheduleDeletion('entry', findEntry(button.dataset.id)),
@@ -80,6 +87,9 @@ function syncFilterControls() {
     document.querySelectorAll('#range-chips .chip').forEach(chip => setPressed(chip, chip.dataset.range === rangeMode));
     $('custom-range').hidden = rangeMode !== 'custom';
     setPressed($('filter-unreported'), onlyUnreported);
+    const active = (selectedGardenId() !== null ? 1 : 0) + (onlyUnreported ? 1 : 0);
+    $('filter-count').textContent = String(active);
+    $('filter-count').hidden = !active;
 }
 
 function renderGardenFilter() {
@@ -163,7 +173,7 @@ function renderList() {
     const period = range ? formatDateRange(range.from, range.to) : 'כל התקופות';
     const pending = matches.filter(item => item.entry && !item.entry.reported).length;
     const summary = `${countLabel(matches.length)}${pending && !onlyUnreported ? ` · ${pending} טרם דווחו` : ''} · ${scope} · ${period}${keywords.length ? ` · מילות חיפוש: ${keywords.join(', ')}` : ''}`;
-    const parts = [`<div class="results-summary"><span class="muted-note">${escapeHtml(summary)}</span>${onlyUnreported && pending ? `<button type="button" class="btn-secondary btn-with-icon" data-action="mark-all-reported" data-busy-lock>${icon('check-check')}סמן הכל כדווח</button>` : ''}</div>`];
+    const parts = [`<div class="results-summary"><span class="muted-note">${escapeHtml(summary)}</span>${onlyUnreported && pending ? `<button type="button" class="bt bt-todo" data-action="mark-all-reported" data-busy-lock>${icon('check-check')}${say('markAllReported')}</button>` : ''}</div>`];
     let lastDate = null;
     matches.forEach(item => {
         if (item.date !== lastDate) {
@@ -187,7 +197,8 @@ function entryCard(entry, showGarden) {
             </div>
             <div class="entry-actions">
                 <label class="reported-toggle${entry.reported ? ' is-on' : ''}">
-                    <input type="checkbox" data-reported-toggle data-id="${id}" ${entry.reported ? 'checked' : ''}>דווח
+                    <input type="checkbox" data-reported-toggle data-id="${id}" ${entry.reported ? 'checked' : ''}>
+                    <span class="when-off">${icon('square')}${say('markReported')}</span><span class="when-on">${icon('check')}דווח</span>
                 </label>
                 <div class="card-menu">
                     <button class="icon-btn" type="button" data-menu-toggle aria-haspopup="true" aria-expanded="false" aria-label="פעולות">${icon('ellipsis-vertical')}</button>
@@ -212,8 +223,13 @@ function absenceCard(absence) {
                 <span class="entry-date">${escapeHtml(formatDateRange(absence.from, absence.to))}</span>
             </div>
             <div class="entry-actions">
-                <button class="icon-btn" type="button" data-action="absence-edit" data-id="${id}" title="עריכה" aria-label="עריכת היעדרות">${icon('pencil')}</button>
-                <button class="icon-btn" type="button" data-action="absence-delete" data-id="${id}" title="מחיקה" aria-label="מחיקת היעדרות">${icon('trash-2')}</button>
+                <div class="card-menu">
+                    <button class="icon-btn" type="button" data-menu-toggle aria-haspopup="true" aria-expanded="false" aria-label="פעולות להיעדרות">${icon('ellipsis-vertical')}</button>
+                    <div class="menu-pop">
+                        <button type="button" data-action="absence-edit" data-id="${id}">עריכה</button>
+                        <button type="button" class="is-danger" data-action="absence-delete" data-id="${id}">מחיקה</button>
+                    </div>
+                </div>
             </div>
         </div>
         ${absence.note ? `<div class="entry-text">${escapeHtml(absence.note)}</div>` : ''}

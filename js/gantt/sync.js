@@ -1,3 +1,4 @@
+import { track } from '../firebase/index.js';
 import { getAccessToken } from '../google/auth.js';
 import { getSpreadsheetId } from '../google/sheets.js';
 import { openDialog } from '../ui/dialog.js';
@@ -91,6 +92,7 @@ export async function flush() {
         if (state.dirty) persist();
         else localStorage.removeItem(draftKey(snapshot.week));
         status(state.dirty ? 'ממתין לשמירה…' : 'נשמר בדרייב');
+        track('gantt_save', { week: snapshot.week, activities: snapshot.activities?.length ?? 0, events: snapshot.events?.length ?? 0 });
     })();
     try { await state.saving; }
     finally { state.saving = null; hooks.renderButtons(); }
@@ -125,6 +127,7 @@ export async function loadWeek(value) {
         Object.assign(state, { file, model, dirty, exportFile: null, exportError: false });
         hooks.render();
         status(dirty ? 'טיוטה מקומית שטרם נשמרה' : file ? 'נשמר בדרייב' : 'שבוע חדש');
+        track('gantt_week_open', { week, saved: Boolean(file) });
     } catch (error) {
         if (oldWeek) document.getElementById('gantt-week').value = oldWeek;
         reportError(error);
@@ -169,6 +172,7 @@ export async function copyPrevious() {
         if (!await openDialog({ title: 'העתקה משבוע קודם', text: `להעתיק את התכנון של ${shortDate(previous)} לשבוע הנבחר?`, confirmLabel: 'העתק' })) return;
         state.busy = false;
         mutate(target => { target.activities = model.activities; target.events = model.events.map(event => ({ ...event, id: crypto.randomUUID() })); });
+        track('gantt_copy_previous', { from: previous, to: week });
     } catch (error) { reportError(error); }
     finally { state.busy = false; hooks.renderButtons(); }
 }
@@ -182,7 +186,7 @@ export async function download() {
         }
         if (navigator.share && navigator.canShare?.({ files: [state.exportFile] })) {
             const sharing = navigator.share({ files: [state.exportFile] });
-            return sharing.then(() => status('הקובץ נשלח לשמירה'), error => {
+            return sharing.then(() => { status('הקובץ נשלח לשמירה'); track('gantt_download', { week: state.model?.week, via: 'share' }); }, error => {
                 if (error.name !== 'AbortError') reportError(error);
             });
         }
@@ -201,6 +205,7 @@ export async function download() {
         link.href = url; link.download = file.name;
         document.body.append(link); link.click(); link.remove();
         setTimeout(() => URL.revokeObjectURL(url), 60000);
+        track('gantt_download', { week: state.model.week, via: 'file' });
     } catch (error) { if (error.name !== 'AbortError') reportError(error); }
     finally { state.busy = false; hooks.renderButtons(); }
 }

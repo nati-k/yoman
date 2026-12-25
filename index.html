@@ -3,14 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client https://cdn.jsdelivr.net/npm/jszip@3.10.1/; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; connect-src 'self' https://www.googleapis.com https://sheets.googleapis.com https://accounts.google.com/gsi/; frame-src https://accounts.google.com; img-src 'self' data:; font-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client https://cdn.jsdelivr.net/npm/jszip@3.10.1/ https://www.gstatic.com/firebasejs/13.5.1/; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; connect-src 'self' https://www.googleapis.com https://sheets.googleapis.com https://accounts.google.com/gsi/ https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; frame-src https://accounts.google.com; img-src 'self' data:; font-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
     <title>יומן ליווי גנים</title>
-    <meta name="theme-color" content="#0e4f4c">
+    <meta name="theme-color" content="#faf6ec" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#1e1d1a" media="(prefers-color-scheme: dark)">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="יומן גנים">
+    <link rel="preload" href="fonts/heebo-hebrew-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="css/base.css">
     <link rel="stylesheet" href="css/components.css">
     <link rel="stylesheet" href="css/capture.css">
@@ -24,20 +26,33 @@
     <!-- Sign-in -->
     <div id="auth-screen" class="screen-center" hidden>
         <div class="auth-card">
-            <div class="auth-mark" data-icon="sparkles"></div>
-            <h1 class="auth-title">יומן ליווי גנים</h1>
-            <p class="auth-sub">התחבר עם חשבון ה-Google שלך כדי לטעון או ליצור את קובץ הנתונים האישי שלך ב-Google Drive.</p>
-            <button class="google-btn" type="button" data-action="login">
-                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.13 0-5.78-2.11-6.73-4.96H1.18v3.15C3.18 21.32 7.23 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.24c-.25-.72-.38-1.49-.38-2.24s.13-1.52.38-2.24V6.6H1.18C.43 8.13 0 9.87 0 11.7c0 1.83.43 3.57 1.18 5.1l4.09-2.56z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.23 0 3.18 2.68 1.18 6.6l4.09 3.15c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>
-                התחבר עם Google
-            </button>
+            <svg class="auth-doodle" viewBox="0 0 150 120" aria-hidden="true"><path d="M20 108 C40 106 100 108 134 106"/><path d="M38 104 L38 62 L70 38 L102 62 L102 104"/><path class="warm" d="M64 104 L64 80 C64 76 76 76 76 80 L76 104"/><circle class="warm" cx="122" cy="26" r="9"/><path class="warm" d="M122 8 V12 M122 40 V44 M104 26 H108 M136 26 H140 M109 13 l3 3 M132 36 l3 3 M135 13 l-3 3"/><path class="green" d="M18 104 C16 94 22 88 20 80 M20 92 C14 90 12 84 14 80 M20 92 C26 90 28 84 26 80"/></svg>
+            <h1 class="auth-title">שלום! טוב שחזרת.</h1>
+            <p class="auth-sub">כאן כותבים מה קרה בגנים היום, ובסוף החודש מדווחים בלי לחפש בפתקים ובווצאפ.</p>
+            <p class="auth-note">הכול נשמר בקובץ שלך ב-Google Drive. אף אחד אחר לא רואה אותו.</p>
+            <div class="auth-foot">
+                <button class="google-btn" type="button" data-action="login">
+                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.13 0-5.78-2.11-6.73-4.96H1.18v3.15C3.18 21.32 7.23 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.24c-.25-.72-.38-1.49-.38-2.24s.13-1.52.38-2.24V6.6H1.18C.43 8.13 0 9.87 0 11.7c0 1.83.43 3.57 1.18 5.1l4.09-2.56z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.23 0 3.18 2.68 1.18 6.6l4.09 3.15c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>
+                    המשך עם חשבון Google
+                </button>
+                <span>בפעם הראשונה ניצור לך קובץ חדש</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Access removed by an admin -->
+    <div id="blocked-screen" class="screen-center" hidden>
+        <div class="blocked-card" role="alert">
+            <h1 class="auth-title">אין גישה למערכת</h1>
+            <p class="auth-sub">הגישה שלך ליומן הושהתה. לפרטים נוספים יש לפנות למנהלת המערכת.</p>
+            <button class="btn-secondary blocked-logout" type="button" data-action="logout">התנתק</button>
         </div>
     </div>
 
     <!-- Loading -->
     <div id="loading-screen" class="screen-center" role="status" aria-live="polite">
         <div class="spinner" aria-hidden="true"></div>
-        <div class="loading-text">טוען את היומן...</div>
+        <div class="loading-text" id="loading-text">טוען את היומן...</div>
     </div>
 
     <!-- App -->
@@ -48,7 +63,7 @@
                     <h1>יומן ליווי גנים</h1>
                     <div class="subtitle"><span class="sync-dot" id="sync-dot"></span><span id="sync-status" role="status">מסונכרן</span></div>
                 </div>
-                <button class="header-exit" type="button" data-action="logout">התנתק</button>
+                <button class="profile-btn" id="profile-btn" type="button" data-action="open-profile" aria-haspopup="dialog" aria-label="פרופיל"></button>
             </div>
             <div class="reconnect-banner" id="reconnect-banner" role="alert" hidden>
                 <span>החיבור ל-Google פג. הטיוטה שמורה במכשיר.</span>
@@ -65,26 +80,35 @@
         <main>
             <!-- View: capture -->
             <section id="view-capture" class="view is-active" aria-label="תיעוד">
+                <div class="greet">
+                    <svg class="greet-sun" viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="27" r="9"/><path d="M27 6 V12 M27 42 V48 M6 27 H12 M42 27 H48 M12 12 l4 4 M38 38 l4 4 M42 12 l-4 4 M12 42 l4 -4"/></svg>
+                    <div class="greet-when" id="greet-when"></div>
+                    <h2 id="greet-title">שלום</h2>
+                    <div class="greet-sub">מה קרה היום <span class="hl">בגנים</span>?</div>
+                    <button class="bt bt-pen" id="ask-gender" type="button" data-action="open-profile" hidden>איך לפנות אליך?</button>
+                </div>
+                <div id="capture-form">
                 <div class="card">
-                    <div class="chip-row" id="kind-chips" role="group" aria-label="סוג רישום">
+                    <div class="kind-tabs" id="kind-chips" role="group" aria-label="סוג רישום">
                         <button type="button" class="chip" data-kind="report">דיווח</button>
                         <button type="button" class="chip" data-kind="חופשה">חופשה</button>
                         <button type="button" class="chip" data-kind="מחלה">מחלה</button>
                     </div>
                     <div id="report-fields">
-                        <div class="field-row">
-                            <label class="field"><span>גן</span><select id="entry-garden"></select></label>
-                            <label class="field"><span>תאריך</span><input type="date" id="entry-date"></label>
-                        </div>
-                        <div class="chip-row" id="date-chips" role="group" aria-label="תאריך מהיר">
+                        <span class="field-label" id="garden-label">באיזה גן?</span>
+                        <div class="chip-row" id="garden-chips" role="group" aria-labelledby="garden-label"></div>
+                        <select id="entry-garden" class="visually-hidden" tabindex="-1" aria-hidden="true"></select>
+                        <span class="field-label" id="date-label">מתי?</span>
+                        <div class="chip-row" id="date-chips" role="group" aria-labelledby="date-label">
                             <button type="button" class="chip" data-offset="0">היום</button>
                             <button type="button" class="chip" data-offset="-1">אתמול</button>
+                            <label class="chip chip-date" id="date-other"><span id="date-other-label">תאריך אחר</span><input type="date" id="entry-date" aria-label="תאריך"></label>
                         </div>
                         <div class="composer">
                             <textarea id="entry-text" aria-label="תוכן הדיווח" placeholder="מה לתעד היום? אפשר גם להקליט..."></textarea>
                             <button id="mic-btn" class="btn-mic" type="button" data-action="toggle-mic" title="הכתבה קולית" aria-pressed="false"></button>
                         </div>
-                        <div class="activities-head"><span id="activities-label">פעילויות</span></div>
+                        <div class="activities-head"><span id="activities-label">על מה עבדת?</span></div>
                         <div id="activity-picker" class="activity-picker" role="group" aria-labelledby="activities-label"></div>
                     </div>
                     <div id="absence-fields" hidden>
@@ -97,35 +121,27 @@
                 </div>
                 <div class="save-bar">
                     <button id="cancel-edit-btn" class="btn-secondary" type="button" data-action="cancel-edit" data-busy-lock hidden>ביטול עריכה</button>
-                    <button id="save-btn" class="btn" type="button" data-action="save-entry" data-busy-lock title="Ctrl/⌘ + Enter">שמור עדכון</button>
+                    <button id="save-btn" class="btn" type="button" data-action="save-entry" data-busy-lock title="Ctrl/⌘ + Enter" data-say="save">שמירה ביומן</button>
+                </div>
                 </div>
             </section>
 
             <!-- View: reports -->
             <section id="view-reports" class="view" aria-label="דיווחים">
                 <div class="card">
-                    <input type="search" id="filter-keywords" class="search-input" aria-label="חיפוש בדיווחים" placeholder="חיפוש בדיווחים: פגישה, הורים, חצר...">
-                    <div class="chip-row" id="range-chips" role="group" aria-label="תקופה">
+                    <div class="search-row">
+                        <input type="search" id="filter-keywords" class="search-input" aria-label="חיפוש בדיווחים" placeholder="חיפוש: פגישה, הורים, חצר...">
+                        <button type="button" class="bt" id="filter-open" data-action="open-filters"><span data-icon="sliders"></span>סינון<span class="filter-count" id="filter-count" hidden></span></button>
+                    </div>
+                    <div class="seg" id="range-chips" role="group" aria-label="תקופה">
                         <button type="button" class="chip" data-range="month">החודש</button>
                         <button type="button" class="chip" data-range="week">7 ימים</button>
                         <button type="button" class="chip" data-range="today">היום</button>
                         <button type="button" class="chip" data-range="all">הכל</button>
-                        <button type="button" class="chip" data-range="custom">טווח מותאם</button>
+                        <button type="button" class="chip" data-range="custom">טווח</button>
                     </div>
-                    <div class="field-row" id="custom-range" hidden>
-                        <label class="field"><span>מתאריך</span><input type="date" id="filter-from"></label>
-                        <label class="field"><span>עד תאריך</span><input type="date" id="filter-to"></label>
-                    </div>
-                    <div class="filter-line">
-                        <label class="field"><span>גן</span><select id="filter-garden"></select></label>
-                        <button type="button" class="chip" id="filter-unreported" aria-pressed="false">טרם דווחו</button>
-                    </div>
-                    <div class="search-actions">
-                        <button class="btn-secondary" type="button" data-action="manage-gardens">ניהול גנים</button>
-                        <button class="btn-secondary" type="button" data-action="clear-filters">נקה סינון</button>
-                    </div>
-                    <button type="button" class="calendar-toggle" id="calendar-toggle" aria-expanded="true" aria-controls="report-calendar-wrap"><span class="calendar-toggle-label"><span data-icon="calendar-days"></span>לוח שנה</span><span class="chev" data-icon="chevron-down"></span></button>
-                    <div class="report-calendar" id="report-calendar-wrap">
+                    <button type="button" class="calendar-toggle" id="calendar-toggle" aria-expanded="false" aria-controls="report-calendar-wrap"><span class="calendar-toggle-label"><span data-icon="calendar-days"></span>לוח שנה</span><span class="chev" data-icon="chevron-down"></span></button>
+                    <div class="report-calendar" id="report-calendar-wrap" hidden>
                         <div class="calendar-head">
                             <strong id="calendar-month-label"></strong>
                             <div class="calendar-nav">
@@ -143,6 +159,60 @@
             <section id="view-gantt" class="view" aria-label="גאנט למדריכה"></section>
         </main>
     </div>
+
+    <!-- Report filters sheet -->
+    <dialog class="sheet" id="filters-sheet" aria-labelledby="filters-sheet-title">
+        <div class="sheet-head">
+            <h3 id="filters-sheet-title">סינון דיווחים</h3>
+            <button class="icon-btn" type="button" data-action="close-filters" aria-label="סגירה" data-icon="x"></button>
+        </div>
+        <label class="field"><span>גן</span><select id="filter-garden"></select></label>
+        <div class="chip-row filter-sheet-chips"><button type="button" class="chip" id="filter-unreported" aria-pressed="false">רק מה שטרם דווח</button></div>
+        <div class="field-row" id="custom-range" hidden>
+            <label class="field"><span>מתאריך</span><input type="date" id="filter-from"></label>
+            <label class="field"><span>עד תאריך</span><input type="date" id="filter-to"></label>
+        </div>
+        <div class="sheet-actions">
+            <button class="btn-secondary" type="button" data-action="clear-filters">נקה סינון</button>
+            <button class="btn" type="button" data-action="close-filters">הצג תוצאות</button>
+        </div>
+    </dialog>
+
+    <!-- Edit sheet: the capture form moves in here while an existing item is edited -->
+    <dialog class="sheet" id="edit-sheet" aria-labelledby="edit-sheet-title">
+        <div class="sheet-head">
+            <h3 id="edit-sheet-title">עריכה</h3>
+            <button class="icon-btn" type="button" data-action="close-edit-sheet" aria-label="סגירה" data-icon="x"></button>
+        </div>
+        <div id="edit-sheet-body"></div>
+    </dialog>
+
+    <!-- Profile sheet -->
+    <dialog class="sheet" id="profile-sheet" aria-labelledby="profile-sheet-title">
+        <div class="sheet-head">
+            <h3 id="profile-sheet-title">הפרופיל שלי</h3>
+            <button class="icon-btn" type="button" data-action="close-profile" aria-label="סגירה" data-icon="x"></button>
+        </div>
+        <div class="profile-name" id="profile-name"></div>
+        <div class="profile-mail" id="profile-mail"></div>
+        <form class="details-form" id="details-form" hidden novalidate>
+            <span class="profile-label">הפרטים שלי</span>
+            <label class="field"><span>שם לתצוגה</span><input type="text" name="displayName" autocomplete="name"></label>
+            <label class="field"><span>טלפון</span><input type="tel" name="phone" inputmode="tel" autocomplete="tel" dir="ltr"></label>
+            <label class="field"><span>תפקיד</span><input type="text" name="position" list="position-options"></label>
+            <datalist id="position-options"><option value="מדריכה"></option><option value="מפקחת"></option><option value="רכזת"></option></datalist>
+            <label class="field"><span>הערה</span><textarea name="note" rows="3"></textarea></label>
+            <button class="btn-secondary details-save" type="submit">שמירת פרטים</button>
+        </form>
+        <span class="profile-label" id="gender-label">איך לפנות אליך?</span>
+        <div class="seg" id="gender-seg" role="group" aria-labelledby="gender-label">
+            <button type="button" class="chip" data-gender="f">בלשון נקבה</button>
+            <button type="button" class="chip" data-gender="m">בלשון זכר</button>
+            <button type="button" class="chip" data-gender="n">ניטרלי</button>
+        </div>
+        <button class="btn-secondary profile-row" type="button" data-action="manage-gardens"><span data-icon="house"></span>ניהול גנים</button>
+        <button class="btn-secondary profile-logout" type="button" data-action="logout">התנתק</button>
+    </dialog>
 
     <!-- Gardens management sheet -->
     <dialog class="sheet" id="gardens-sheet" aria-labelledby="gardens-sheet-title">

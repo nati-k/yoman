@@ -6,7 +6,7 @@ let isRecording = false;
 let activeButton = null;
 
 const MIC_LABEL = `${icon('mic')}<span>הקלטה</span>`;
-const RECORDING_LABEL = `${icon('mic')}<span>מאזין...</span>`;
+const RECORDING_LABEL = `${icon('mic')}<span>מאזין · עצירה</span>`;
 
 function browserInfo() {
     const ua = navigator.userAgent || '';
@@ -62,17 +62,21 @@ export function toggleSpeech(field, button, onTranscript) {
 
     recognition = new SpeechRecognition();
     recognition.lang = 'he-IL';
-    recognition.interimResults = false;
-    recognition.continuous = false;
+    // Keep listening across pauses and show words as they are recognised; the user stops it with the button.
+    recognition.interimResults = true;
+    recognition.continuous = true;
     recognition.maxAlternatives = 1;
     activeButton = button;
 
     recognition.onstart = () => { isRecording = true; setButton(button, true); };
+    const baseText = field.value.trim();
     recognition.onresult = event => {
-        const transcript = Array.from(event.results, result => result[0]?.transcript || '').join('').trim();
-        if (!transcript) return;
-        field.value = [field.value.trim(), transcript].filter(Boolean).join(' ');
-        onTranscript?.(transcript);
+        const parts = Array.from(event.results, result => ({ text: result[0]?.transcript || '', final: result.isFinal }));
+        const finalText = parts.filter(part => part.final).map(part => part.text.trim()).join(' ').trim();
+        const interimText = parts.filter(part => !part.final).map(part => part.text.trim()).join(' ').trim();
+        field.value = [baseText, finalText, interimText].filter(Boolean).join(' ');
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+        if (finalText) onTranscript?.(finalText);
     };
     recognition.onerror = event => {
         const messages = {
