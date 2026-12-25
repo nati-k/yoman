@@ -18,7 +18,7 @@ export function setView(view) {
         if (isActive) button.setAttribute('aria-current', 'page');
         else button.removeAttribute('aria-current');
     });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    document.querySelector('main').scrollTo({ top: 0, behavior: 'auto' });
     viewHooks[view]?.();
 }
 

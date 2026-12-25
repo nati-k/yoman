@@ -25,7 +25,7 @@
 .activity-choice:has(input:checked) span { font-weight: 700; background: linear-gradient(transparent 55%, color-mix(in srgb, var(--activity-color) 40%, #f4dc72) 55% 90%, transparent 90%); align-self: center; flex: 0 1 auto; padding: 0 2px; margin-inline-end: auto; }
 
 /* Save bar: a solid strip of paper with what will be saved on one side and the pen-ink button on the other */
-.save-bar { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 14px 12px; background: var(--paper-dark); border-top: 1.5px solid var(--ink); border-radius: 0 0 12px 12px; }
+.save-bar { position: sticky; bottom: 0; margin-bottom: -28px; z-index: 5; display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 14px 12px; background: var(--paper-dark); border-top: 1.5px solid var(--ink); border-radius: 0 0 12px 12px; }
 .save-summary { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; font-size: .8rem; color: var(--muted); line-height: 1.35; }
 .save-summary b { color: var(--text); font-size: .92rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .save-summary .is-ready { color: var(--primary); }
@@ -46,11 +46,7 @@
 @keyframes stampIn { 0% { opacity: 0; transform: translate(-50%, -50%) rotate(-8deg) scale(1.7); } 18% { opacity: 1; transform: translate(-50%, -50%) rotate(-8deg) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50%) rotate(-8deg) scale(1); } }
 
 @media (max-width: 720px) {
-    .save-bar { position: sticky; bottom: var(--bottom-chrome); margin-inline: -20px; border-radius: 0; padding-inline: 20px; z-index: 5; }
-}
-/* See the keyboard note in components.css: a sticky bar would hide behind the keyboard and jump. */
-@media (max-width: 720px) and (pointer: coarse) {
-    body:has(:is(textarea, input[type="text"], input[type="search"]):focus) .save-bar { position: static; }
+    .save-bar { margin-inline: -20px; border-radius: 0; padding-inline: 20px; z-index: 5; }
 }
 #edit-sheet-body .save-bar { position: static; margin: 12px 0 0; padding: 12px 0 0; background: none; border-radius: 0; flex-wrap: wrap; }
 

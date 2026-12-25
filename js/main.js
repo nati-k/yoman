@@ -11,6 +11,7 @@ import { cachedAccount, initManagement, onAccountChange, startManagement, stopMa
 import { clearProfile, getProfile, initProfile, loadProfile } from './ui/profile.js';
 import { getGender, hasChosenGender } from './ui/voice.js';
 import { initSyncStatus } from './ui/sync-status.js';
+import { initViewport } from './ui/viewport.js';
 import { showToast } from './ui/toast.js';
 import { initCalendar } from './views/calendar.js';
 import { initCapture, renderCapture } from './views/capture.js';
@@ -133,6 +134,7 @@ function boot() {
     hydrateIcons();
     initActions();
     initMenus();
+    initViewport();
     initSyncStatus();
     initProfile();
     initNavigation();

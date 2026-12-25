@@ -683,27 +683,33 @@ test.describe('home-screen app sign-in', () => {
 test.describe('mobile layout', () => {
   test.use({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true });
 
-  test('keeps the save bar above the navigation and moves both aside while typing', async ({ page }) => {
+  test('keeps the tab bar and save bar fixed while the content scrolls, and the page itself never scrolls', async ({ page }) => {
     await openJournal(page, makeMockGoogle());
-    // Desktop Chrome has no iPhone insets, so simulate a home-indicator area and a browser toolbar over the page.
-    await page.addStyleTag({ content: ':root { --safe-bottom: 34px !important; --browser-bar: 50px !important; }' });
-    const saveBar = page.locator('.save-bar');
+    // Desktop Chrome has no iPhone home-indicator inset, so simulate one.
+    await page.addStyleTag({ content: ':root { --safe-bottom: 34px !important; }' });
     const nav = page.locator('.app-nav');
+    const saveBar = page.locator('.save-bar');
+    const main = page.locator('main');
     // The view slides in when it appears; measure once it has settled.
     await page.evaluate(() => Promise.all(document.getAnimations().map(animation => animation.finished)));
 
-    const saveBox = await saveBar.boundingBox();
-    const navBox = await nav.boundingBox();
-    expect(saveBox.y + saveBox.height).toBeLessThanOrEqual(navBox.y);
-    expect(navBox.y + navBox.height).toBeCloseTo(664 - 50, 0);
+    const bars = async () => ({ nav: await nav.boundingBox(), save: await saveBar.boundingBox() });
+    const before = await bars();
+    expect(before.nav.y + before.nav.height).toBeCloseTo(664, 0);
+    expect(before.save.y + before.save.height).toBeCloseTo(before.nav.y, 0);
+
+    await main.evaluate(element => { element.scrollTop = 400; });
+    const after = await bars();
+    expect(after.nav).toEqual(before.nav);
+    expect(after.save).toEqual(before.save);
+    // Only the middle scrolls: the document itself has nothing to scroll, so browser toolbars never move.
+    expect(await page.evaluate(() => document.scrollingElement.scrollHeight <= window.innerHeight)).toBe(true);
+    expect(await main.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
 
     await page.locator('#entry-text').focus();
     await expect(nav).toBeHidden();
-    expect(await saveBar.evaluate(element => getComputedStyle(element).position)).toBe('static');
-
-    await page.locator('#entry-text').blur();
-    await expect(nav).toBeVisible();
-    expect(await saveBar.evaluate(element => getComputedStyle(element).position)).toBe('sticky');
+    const typing = await saveBar.boundingBox();
+    expect(typing.y + typing.height).toBeCloseTo(664, 0);
   });
 
   test('shows one Gantt day at a time and switches with the day tabs', async ({ page }) => {

@@ -247,8 +247,9 @@ function setupDragging(section) {
 export function scrollToFocus() {
     const target = document.querySelector('.gantt-day.is-selected .gantt-now') || document.querySelector('.gantt-day.is-selected .gantt-event');
     if (!target) return;
-    const top = target.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.35;
-    window.scrollTo({ top: Math.max(0, top), behavior: 'auto' });
+    const scroller = document.querySelector('main');
+    const top = scroller.scrollTop + target.getBoundingClientRect().top - scroller.getBoundingClientRect().top - scroller.clientHeight * 0.35;
+    scroller.scrollTo({ top: Math.max(0, top), behavior: 'auto' });
 }
 
 export function setupView() {
