@@ -4,9 +4,8 @@ import { registerActions } from '../ui/actions.js';
 import { runWrite } from '../ui/busy.js';
 import { $, escapeHtml, setPressed } from '../ui/dom.js';
 import { firstName, onProfileChange } from '../ui/profile.js';
-import { showToast } from '../ui/toast.js';
 import { say } from '../ui/voice.js';
-import { dateOffsetIso, todayIso } from '../utils/dates.js';
+import { dateOffsetIso, toIsoDate, todayIso } from '../utils/dates.js';
 import { initMicButton, toggleSpeech } from './speech.js';
 
 let entryKind = 'report';
@@ -16,6 +15,17 @@ let selectedActivities = [];
 let pendingDraftGardenId = null;
 let gardensExpanded = false;
 const VISIBLE_GARDEN_CHIPS = 5;
+let justSaved = null;
+let attempted = false;
+
+const VACATION_CHIPS = [['one', 'יום אחד'], ['week-end', 'עד סוף השבוע'], ['week', 'שבוע'], ['other', 'טווח אחר']];
+const SICK_CHIPS = [['today', 'היום'], ['yesterday', 'אתמול'], ['other', 'כמה ימים']];
+const SICK_NOTES = ['הוגש אישור מחלה', 'חלה הילד'];
+const addDays = (iso, count) => { const date = new Date(`${iso}T12:00:00`); date.setDate(date.getDate() + count); return toIsoDate(date); };
+const dayCount = (from, to) => Math.round((new Date(`${to}T12:00:00`) - new Date(`${from}T12:00:00`)) / 86400000) + 1;
+// The working week runs Sunday to Thursday.
+const weekEnd = from => { const day = new Date(`${from}T12:00:00`).getDay(); return day <= 4 ? addDays(from, 4 - day) : from; };
+const shortDay = iso => `${Number(iso.slice(8))}.${Number(iso.slice(5, 7))}`;
 
 export const activityColor = activity => ACTIVITY_COLORS[activity] || '#64748b';
 export const splitActivities = value => (value || '').split(',').map(item => item.trim()).filter(Boolean);
@@ -37,6 +47,19 @@ export function initCapture() {
         const to = $('absence-to');
         if (!to.value || to.value < event.target.value) to.value = event.target.value;
     });
+    ['absence-from', 'absence-to'].forEach(id => $(id).addEventListener('change', syncAbsence));
+    $('absence-note').addEventListener('input', syncAbsence);
+    $('duration-chips').addEventListener('click', event => {
+        const chip = event.target.closest('[data-duration]');
+        if (chip) applyDuration(chip.dataset.duration);
+    });
+    $('note-chips').addEventListener('click', event => {
+        const chip = event.target.closest('[data-note]');
+        if (chip) toggleNoteChip(chip.dataset.note);
+    });
+    // Any change to the form retires the "saved" state and the red-pencil hints.
+    $('capture-form').addEventListener('input', clearSavedState);
+    $('capture-form').addEventListener('click', event => { if (event.target.closest('.chip, .activity-choice')) clearSavedState(); });
     $('entry-date').addEventListener('input', syncDateChips);
     $('entry-garden').addEventListener('change', event => {
         if (event.target.value) localStorage.setItem(STORAGE_KEYS.lastGarden, event.target.value);
@@ -71,6 +94,7 @@ export function initCapture() {
     registerActions({
         'save-entry': saveCurrent,
         'cancel-edit': cancelEdit,
+        'add-more': () => { clearSavedState(); (entryKind === 'report' ? $('entry-text') : $('absence-from')).focus(); },
         'close-edit-sheet': () => $('edit-sheet').close(),
         'toggle-mic': button => toggleSpeech($('entry-text'), button, transcript => {
             const garden = findGardenInText(transcript, store.gardens);
@@ -84,7 +108,7 @@ export function initCapture() {
     restoreDraft();
     syncDateChips();
     renderGreeting();
-    onProfileChange(() => { renderGreeting(); updateEditControls(); });
+    onProfileChange(() => { renderGreeting(); renderAbsenceExtras(); updateEditControls(); });
 }
 
 function renderGreeting() {
@@ -99,6 +123,7 @@ function renderGreeting() {
 export function renderCapture() {
     if ((editingEntry && !store.entries.includes(editingEntry)) || (editingAbsence && !store.absences.includes(editingAbsence))) cancelEdit();
     renderGardenSelect();
+    syncSave();
 }
 
 function syncDateChips() {
@@ -140,14 +165,167 @@ function setEntryKind(kind) {
     $('report-fields').hidden = !isReport;
     $('absence-fields').hidden = isReport;
     document.querySelectorAll('#kind-chips .chip').forEach(chip => setPressed(chip, chip.dataset.kind === kind));
+    justSaved = null;
+    renderAbsenceExtras();
     updateEditControls();
 }
 
 function updateEditControls() {
     const isEditing = Boolean(editingEntry || editingAbsence);
-    $('save-btn').textContent = say(editingAbsence ? 'updateAbsence' : editingEntry ? 'updateEntry' : entryKind === 'report' ? 'save' : 'saveAbsence');
+    const key = editingAbsence ? 'updateAbsence' : editingEntry ? 'updateEntry' : entryKind === 'report' ? 'save' : entryKind === 'חופשה' ? 'saveVacation' : 'saveSick';
+    $('save-label').textContent = say(key);
     $('cancel-edit-btn').hidden = !isEditing;
     document.querySelectorAll('#kind-chips .chip').forEach(chip => { chip.disabled = isEditing && !chip.classList.contains('is-active'); });
+    syncSave();
+}
+
+// What the absence form shows depends on its kind: vacation gets duration shortcuts, sick leave a kind word and note shortcuts.
+function renderAbsenceExtras() {
+    const isSick = entryKind === 'מחלה';
+    $('absence-fields').classList.toggle('is-sick', isSick);
+    $('absence-hello').hidden = !isSick;
+    $('absence-hello').textContent = say('getWell');
+    const chips = isSick ? SICK_CHIPS : VACATION_CHIPS;
+    $('duration-chips').innerHTML = chips.map(([id, label]) => `<button type="button" class="chip" data-duration="${id}">${label}</button>`).join('');
+    $('note-chips').hidden = !isSick;
+    $('note-chips').innerHTML = isSick ? SICK_NOTES.map(note => `<button type="button" class="chip chip-more" data-note="${escapeHtml(note)}">${escapeHtml(note)}</button>`).join('') : '';
+    $('absence-note').placeholder = isSick ? 'אפשר להשאיר ריק' : 'למשל: נסיעה משפחתית';
+    syncAbsence();
+}
+
+function applyDuration(id) {
+    const today = todayIso();
+    const from = $('absence-from').value || today;
+    const targets = {
+        one: [from, from], 'week-end': [from, weekEnd(from)], week: [from, addDays(from, 6)],
+        today: [today, today], yesterday: [dateOffsetIso(-1), dateOffsetIso(-1)]
+    };
+    if (id === 'other') { $('absence-to').focus(); return; }
+    [$('absence-from').value, $('absence-to').value] = targets[id];
+    syncAbsence();
+}
+
+function toggleNoteChip(note) {
+    const field = $('absence-note');
+    const parts = field.value.split(',').map(part => part.trim()).filter(Boolean);
+    field.value = (parts.includes(note) ? parts.filter(part => part !== note) : [...parts, note]).join(', ');
+    syncAbsence();
+}
+
+function activeDuration(from, to) {
+    if (!from || !to) return null;
+    if (entryKind === 'מחלה') {
+        if (from === to && from === todayIso()) return 'today';
+        if (from === to && from === dateOffsetIso(-1)) return 'yesterday';
+        return 'other';
+    }
+    if (from === to) return 'one';
+    if (to === weekEnd(from)) return 'week-end';
+    return to === addDays(from, 6) ? 'week' : 'other';
+}
+
+// Keeps everything derived from the absence dates in step: shortcut chips, day count, overlap warning.
+function syncAbsence() {
+    if (entryKind === 'report') { syncSave(); return; }
+    const from = $('absence-from').value, to = $('absence-to').value;
+    const active = activeDuration(from, to);
+    document.querySelectorAll('#duration-chips [data-duration]').forEach(chip => setPressed(chip, chip.dataset.duration === active));
+    const notes = $('absence-note').value.split(',').map(part => part.trim());
+    document.querySelectorAll('#note-chips [data-note]').forEach(chip => setPressed(chip, notes.includes(chip.dataset.note)));
+
+    const valid = from && to && to >= from;
+    const noun = entryKind === 'מחלה' ? 'מחלה' : 'חופשה';
+    const days = valid ? dayCount(from, to) : 0;
+    $('absence-count').textContent = valid ? (days === 1 ? `יום ${noun} אחד` : `${days} ימי ${noun}`) : '';
+    const entries = valid ? store.entries.filter(entry => entry.date >= from && entry.date <= to).length : 0;
+    const overlaps = valid ? store.absences.filter(absence => absence !== editingAbsence && absence.from <= to && absence.to >= from).length : 0;
+    const found = [entries ? (entries === 1 ? 'דיווח אחד' : `${entries} דיווחים`) : '', overlaps ? 'היעדרות שחופפת לטווח' : ''].filter(Boolean);
+    $('absence-warn').hidden = !found.length;
+    $('absence-warn').textContent = found.length ? `בימים האלה כבר יש ${found.join(' ו')}. אפשר לשמור בכל זאת.` : '';
+    syncSave();
+}
+
+function dayLabel(date) {
+    if (date === todayIso()) return 'היום';
+    if (date === dateOffsetIso(-1)) return 'אתמול';
+    return new Date(`${date}T12:00:00`).toLocaleDateString('he-IL', { day: 'numeric', month: 'long' });
+}
+
+// Returns what is missing (a short reason and the element to point at), or null when the form can be saved.
+function missingPiece() {
+    if (entryKind === 'report') {
+        if (!gardenById(Number($('entry-garden').value))) return { reason: 'לא נבחר גן', target: $('garden-chips') };
+        if (!$('entry-text').value.trim()) return { reason: 'עוד אין תיאור', target: $('entry-text').closest('.composer') };
+        if (!$('entry-date').value) return { reason: 'לא נבחר תאריך', target: $('date-chips') };
+        return null;
+    }
+    const from = $('absence-from').value, to = $('absence-to').value;
+    if (!from || !to) return { reason: 'חסר תאריך', target: $('absence-range') };
+    if (to < from) return { reason: 'תאריך הסיום לפני ההתחלה', target: $('absence-range') };
+    return null;
+}
+
+function syncSave() {
+    const bar = $('save-bar');
+    bar.classList.toggle('is-saved', Boolean(justSaved));
+    $('save-btn').hidden = Boolean(justSaved);
+    $('add-more-btn').hidden = !justSaved;
+    if (justSaved) {
+        $('save-title').textContent = justSaved.title;
+        $('save-detail').textContent = justSaved.detail;
+        $('save-detail').className = 'is-ready';
+        return;
+    }
+    const missing = missingPiece();
+    $('save-btn').classList.toggle('is-off', Boolean(missing));
+    $('save-btn').setAttribute('aria-disabled', String(Boolean(missing)));
+    document.querySelectorAll('.is-missing').forEach(element => { if (element !== missing?.target) element.classList.remove('is-missing'); });
+    let title, detail;
+    if (entryKind === 'report') {
+        const garden = gardenById(Number($('entry-garden').value));
+        const count = selectedActivities.length;
+        title = `${garden?.name || 'גן'} · ${dayLabel($('entry-date').value || todayIso())}`;
+        detail = missing ? missing.reason : `${count ? `${count === 1 ? 'פעילות אחת' : `${count} פעילויות`} · ` : ''}מוכן`;
+        if (!editingEntry && localStorage.getItem(STORAGE_KEYS.draft)) detail += ' · טיוטה נשמרה';
+    } else {
+        const from = $('absence-from').value, to = $('absence-to').value;
+        const range = !from ? '' : from === to || !to ? shortDay(from) : `${shortDay(from)}–${shortDay(to)}`;
+        title = `${entryKind}${range ? ` · ${range}` : ''}`;
+        detail = missing ? missing.reason : (dayCount(from, to) === 1 ? 'יום אחד' : `${dayCount(from, to)} ימים`);
+    }
+    $('save-title').textContent = title;
+    $('save-detail').textContent = detail;
+    $('save-detail').className = missing ? (attempted ? 'is-missing-text' : '') : 'is-ready';
+}
+
+function clearSavedState() {
+    attempted = false;
+    justSaved = null;
+    syncSave();
+}
+
+// Pointing at what is missing replaces an error message: the field is outlined and the bar says why.
+function pointAtMissing(missing) {
+    attempted = true;
+    missing.target.classList.add('is-missing');
+    missing.target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const focusable = missing.target.querySelector('textarea, input, button');
+    if (focusable && missing.target.id !== 'garden-chips') focusable.focus({ preventScroll: true });
+    syncSave();
+}
+
+// A short ink stamp confirms the save, and the bar offers to add another entry.
+function confirmSaved(title, detail) {
+    attempted = false;
+    justSaved = { title, detail };
+    syncSave();
+    const stamp = $('save-stamp');
+    stamp.classList.remove('is-on');
+    void stamp.offsetWidth;
+    stamp.classList.add('is-on');
+    navigator.vibrate?.(15);
+    clearTimeout(confirmSaved.timer);
+    confirmSaved.timer = setTimeout(() => { stamp.classList.remove('is-on'); if (justSaved) clearSavedState(); }, 6000);
 }
 
 function renderActivityPicker() {
@@ -181,10 +359,12 @@ function renderGardenSelect() {
 }
 
 function saveDraft() {
-    if (editingEntry) return;
-    const draft = { text: $('entry-text').value, date: $('entry-date').value, garden: $('entry-garden').value, activities: selectedActivities };
-    if (!draft.text.trim() && !draft.activities.length) localStorage.removeItem(STORAGE_KEYS.draft);
-    else localStorage.setItem(STORAGE_KEYS.draft, JSON.stringify(draft));
+    if (!editingEntry) {
+        const draft = { text: $('entry-text').value, date: $('entry-date').value, garden: $('entry-garden').value, activities: selectedActivities };
+        if (!draft.text.trim() && !draft.activities.length) localStorage.removeItem(STORAGE_KEYS.draft);
+        else localStorage.setItem(STORAGE_KEYS.draft, JSON.stringify(draft));
+    }
+    syncSave();
 }
 
 function restoreDraft() {
@@ -205,6 +385,7 @@ function resetAbsenceForm() {
     $('absence-from').value = todayIso();
     $('absence-to').value = todayIso();
     $('absence-note').value = '';
+    syncAbsence();
 }
 
 function resetReportForm() {
@@ -214,6 +395,7 @@ function resetReportForm() {
     renderActivityPicker();
     syncDateChips();
     localStorage.removeItem(STORAGE_KEYS.draft);
+    syncSave();
 }
 
 function openEditSheet(title) {
@@ -261,6 +443,7 @@ export function startEditAbsence(absence) {
     $('absence-from').value = absence.from;
     $('absence-to').value = absence.to;
     $('absence-note').value = absence.note;
+    syncAbsence();
     updateEditControls();
     openEditSheet('עריכת היעדרות');
     $('absence-from').focus();
@@ -281,11 +464,11 @@ async function saveReport() {
     const date = $('entry-date').value;
     const gardenId = Number($('entry-garden').value);
     const activity = selectedActivities.join(', ');
-    if (!gardenById(gardenId)) { showToast('נא לבחור גן', true); return; }
-    if (!text) { showToast('נא להזין טקסט לדיווח', true); return; }
-    if (!date) { showToast('נא לבחור תאריך', true); return; }
+    const missing = missingPiece();
+    if (missing) { pointAtMissing(missing); return; }
 
     const entry = editingEntry;
+    const summaryTitle = `${gardenById(gardenId).name} · ${dayLabel(date)}`;
     const saved = await runWrite(
         () => (entry ? updateEntry(entry, { gardenId, date, text, activity }) : createEntry({ gardenId, date, text, activity })),
         { success: entry ? 'הדיווח עודכן' : undefined }
@@ -297,22 +480,26 @@ async function saveReport() {
     updateEditControls();
     closeEditSheet();
     // The garden stays selected, so a second entry for the same place is one tap away.
-    if (!entry) showToast('הדיווח נשמר', false, { actionLabel: 'הוסף עוד', onAction: () => $('entry-text').focus() });
+    if (!entry) confirmSaved('הדיווח נשמר ביומן', summaryTitle);
 }
 
 async function saveCurrentAbsence() {
     const from = $('absence-from').value;
     const to = $('absence-to').value;
     const note = $('absence-note').value.trim();
-    if (!from || !to) { showToast('נא לבחור תאריך התחלה ותאריך סיום', true); return; }
-    if (to < from) { showToast('תאריך הסיום חייב להיות אחרי תאריך ההתחלה', true); return; }
+    const missing = missingPiece();
+    if (missing) { pointAtMissing(missing); return; }
 
-    const saved = await runWrite(() => saveAbsence(editingAbsence, { from, to, type: entryKind, note }), { success: 'ההיעדרות נשמרה', failure: 'שמירת ההיעדרות נכשלה' });
+    const wasEditing = Boolean(editingAbsence);
+    const kind = entryKind;
+    const summary = `${kind} · ${from === to ? shortDay(from) : `${shortDay(from)}–${shortDay(to)}`}`;
+    const saved = await runWrite(() => saveAbsence(editingAbsence, { from, to, type: kind, note }), { success: wasEditing ? 'ההיעדרות נשמרה' : undefined, failure: 'שמירת ההיעדרות נכשלה' });
     if (!saved) return;
     editingAbsence = null;
     resetAbsenceForm();
     updateEditControls();
     closeEditSheet();
+    if (!wasEditing) confirmSaved(kind === 'חופשה' ? 'החופשה נשמרה ביומן' : 'יום המחלה נשמר ביומן', summary);
 }
 
 // Longest name wins and a trailing digit blocks a match, so "גן 10" never resolves to "גן 1".

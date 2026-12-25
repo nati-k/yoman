@@ -299,7 +299,7 @@ test('creates, reports, moves, edits, and deletes a report with undo support', a
   await page.locator('#entry-text').fill('פגישת צוות חדשה');
   await page.getByLabel('מעטפת מקצועית').check();
   await page.locator('#save-btn').click();
-  await expect(page.locator('#toast-text')).toContainText('הדיווח נשמר');
+  await expect(page.locator('#save-summary')).toContainText('הדיווח נשמר');
 
   await page.getByRole('button', { name: 'דיווחים' }).click();
   await page.locator('[data-range="all"]').click();
@@ -348,7 +348,7 @@ test('creates, edits, and deletes a vacation absence', async ({ page }) => {
   await page.locator('#absence-to').fill(today());
   await page.locator('#absence-note').fill('חופשה משפחתית');
   await page.locator('#save-btn').click();
-  await expect(page.locator('#toast-text')).toContainText('ההיעדרות נשמרה');
+  await expect(page.locator('#save-summary')).toContainText('החופשה נשמרה');
   expect(mock.getSheetRows(ABSENCES_TITLE)).toHaveLength(2);
 
   await page.getByRole('button', { name: 'דיווחים' }).click();
@@ -438,6 +438,52 @@ test('addresses the reader by the form of Hebrew they choose, and remembers it',
   await expect(page.locator('#ask-gender')).toBeHidden();
   await page.reload();
   await expect(page.locator('#save-btn')).toHaveText('שמרי ביומן');
+});
+
+test('points at what is missing instead of showing an error, and saves once it is filled in', async ({ page }) => {
+  const mock = makeMockGoogle();
+  await openJournal(page, mock);
+  await expect(page.locator('#save-btn')).toHaveAttribute('aria-disabled', 'true');
+  await expect(page.locator('#save-detail')).toContainText('עוד אין תיאור');
+  // aria-disabled keeps the button tappable so it can point at what is missing.
+  await page.locator('#save-btn').click({ force: true });
+  await expect(page.locator('#entry-text').locator('xpath=ancestor::div[contains(@class,"composer")]')).toHaveClass(/is-missing/);
+  await expect(page.locator('#toast')).toBeHidden();
+  await page.locator('#entry-text').fill('דיווח חדש');
+  await expect(page.locator('#save-btn')).toHaveAttribute('aria-disabled', 'false');
+  await expect(page.locator('#save-detail')).toContainText('מוכן');
+  await page.locator('#save-btn').click();
+  await expect(page.locator('#save-summary')).toContainText('הדיווח נשמר');
+  await expect(page.locator('#add-more-btn')).toBeVisible();
+  await page.locator('#add-more-btn').click();
+  await expect(page.locator('#save-btn')).toBeVisible();
+});
+
+test('sick leave and vacation offer shortcuts, a day count and an overlap warning', async ({ page }) => {
+  const mock = makeMockGoogle();
+  await openJournal(page, mock);
+  await page.locator('#kind-chips [data-kind="חופשה"]').click();
+  await expect(page.locator('#save-label')).toHaveText('שמירת חופשה');
+  await page.locator('#duration-chips [data-duration="week"]').click();
+  await expect(page.locator('#absence-count')).toHaveText('7 ימי חופשה');
+  await page.locator('#duration-chips [data-duration="one"]').click();
+  await expect(page.locator('#absence-count')).toHaveText('יום חופשה אחד');
+
+  await page.locator('#kind-chips [data-kind="מחלה"]').click();
+  await expect(page.locator('#save-label')).toHaveText('שמירת מחלה');
+  await expect(page.locator('#absence-hello')).toBeVisible();
+  await page.locator('#note-chips [data-note="הוגש אישור מחלה"]').click();
+  await expect(page.locator('#absence-note')).toHaveValue('הוגש אישור מחלה');
+  await page.locator('#note-chips [data-note="הוגש אישור מחלה"]').click();
+  await expect(page.locator('#absence-note')).toHaveValue('');
+
+  // The mock journal already holds a report dated today, so covering today warns about it.
+  await page.locator('#duration-chips [data-duration="today"]').click();
+  await expect(page.locator('#absence-warn')).toContainText('דיווח אחד');
+  await page.locator('#absence-from').fill('2030-01-01');
+  await page.locator('#absence-to').fill('2030-01-01');
+  await page.locator('#absence-to').dispatchEvent('change');
+  await expect(page.locator('#absence-warn')).toBeHidden();
 });
 
 test.describe('management backend', () => {
@@ -533,7 +579,7 @@ test.describe('management backend', () => {
     await page.locator('#entry-text').fill('ביקור בגן');
     await page.getByLabel('מעטפת מקצועית').check();
     await page.locator('#save-btn').click();
-    await expect(page.locator('#toast-text')).toContainText('הדיווח נשמר');
+    await expect(page.locator('#save-summary')).toContainText('הדיווח נשמר');
     await page.getByRole('button', { name: 'דיווחים' }).click();
 
     await expect.poll(async () => (await usage(page)).map(item => item.action)).toEqual(['app_open', 'entry_create', 'view_open']);
@@ -585,7 +631,7 @@ test.describe('management backend', () => {
     await page.locator('#entry-text').fill('בלי רשת לניהול');
     await page.getByLabel('מעטפת מקצועית').check();
     await page.locator('#save-btn').click();
-    await expect(page.locator('#toast-text')).toContainText('הדיווח נשמר');
+    await expect(page.locator('#save-summary')).toContainText('הדיווח נשמר');
     await page.locator('#profile-btn').click();
     await expect(page.locator('#details-form')).toBeHidden();
     expect(errors).toEqual([]);
@@ -643,6 +689,8 @@ test.describe('mobile layout', () => {
     await page.addStyleTag({ content: ':root { --safe-bottom: 34px !important; --browser-bar: 50px !important; }' });
     const saveBar = page.locator('.save-bar');
     const nav = page.locator('.app-nav');
+    // The view slides in when it appears; measure once it has settled.
+    await page.evaluate(() => Promise.all(document.getAnimations().map(animation => animation.finished)));
 
     const saveBox = await saveBar.boundingBox();
     const navBox = await nav.boundingBox();

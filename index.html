@@ -112,16 +112,26 @@
                         <div id="activity-picker" class="activity-picker" role="group" aria-labelledby="activities-label"></div>
                     </div>
                     <div id="absence-fields" hidden>
-                        <div class="field-row">
-                            <label class="field"><span>מתאריך</span><input type="date" id="absence-from"></label>
-                            <label class="field"><span>עד תאריך</span><input type="date" id="absence-to"></label>
+                        <div class="absence-hello hand" id="absence-hello" hidden></div>
+                        <span class="field-label" id="duration-label">כמה זמן?</span>
+                        <div class="chip-row" id="duration-chips" role="group" aria-labelledby="duration-label"></div>
+                        <div class="range-box" id="absence-range">
+                            <label class="range-end"><small>מתאריך</small><input type="date" id="absence-from"></label>
+                            <span class="range-arrow hand" aria-hidden="true">←</span>
+                            <label class="range-end"><small>עד תאריך</small><input type="date" id="absence-to"></label>
                         </div>
-                        <label class="field"><span>הערה (לא חובה)</span><input type="text" id="absence-note" maxlength="500" placeholder="למשל: נסיעה משפחתית"></label>
+                        <div class="range-count hand" id="absence-count"></div>
+                        <div class="range-warn" id="absence-warn" hidden></div>
+                        <span class="field-label" id="note-label">הערה, אם בא לך</span>
+                        <div class="chip-row" id="note-chips" role="group" aria-labelledby="note-label" hidden></div>
+                        <div class="composer composer-note" id="absence-composer"><textarea id="absence-note" aria-labelledby="note-label" maxlength="500" rows="2" placeholder="למשל: נסיעה משפחתית"></textarea></div>
                     </div>
                 </div>
-                <div class="save-bar">
+                <div class="save-bar" id="save-bar">
+                    <div class="save-summary" id="save-summary" role="status" aria-live="polite"><b id="save-title"></b><span id="save-detail"></span></div>
                     <button id="cancel-edit-btn" class="btn-secondary" type="button" data-action="cancel-edit" data-busy-lock hidden>ביטול עריכה</button>
-                    <button id="save-btn" class="btn" type="button" data-action="save-entry" data-busy-lock title="Ctrl/⌘ + Enter" data-say="save">שמירה ביומן</button>
+                    <button id="add-more-btn" class="bt" type="button" data-action="add-more" hidden><span data-say="addMore">עוד אחד</span></button>
+                    <button id="save-btn" class="btn-save" type="button" data-action="save-entry" data-busy-lock title="Ctrl/⌘ + Enter" aria-disabled="true"><span data-icon="check"></span><span id="save-label" data-say="save">שמירה ביומן</span></button>
                 </div>
                 </div>
             </section>
@@ -237,6 +247,7 @@
         </form>
     </dialog>
 
+    <div class="save-stamp" id="save-stamp" aria-hidden="true"><span data-icon="check"></span>נשמר</div>
     <div class="visually-hidden" id="live-region" role="status" aria-live="polite"></div>
     <div class="toast" id="toast" hidden>
         <span id="toast-text"></span>
