@@ -258,6 +258,20 @@ async function openJournal(page, mock) {
   await expect(page.locator('#app-screen')).toBeVisible();
 }
 
+test('keeps the save button legible while the form is incomplete and while busy', async ({ page }) => {
+  await openJournal(page, makeMockGoogle());
+  const button = page.locator('#save-btn');
+  await expect(button).toHaveClass(/is-off/);
+  const background = await button.evaluate(element => getComputedStyle(element).backgroundColor);
+  expect(background).not.toBe('rgba(0, 0, 0, 0)');
+  await button.evaluate(element => { element.disabled = true; });
+  await expect(button).toHaveCSS('opacity', '1');
+  await button.evaluate(element => { element.disabled = false; });
+  await page.locator('#entry-text').fill('דיווח');
+  await expect(button).not.toHaveClass(/is-off/);
+  await expect(button).toHaveCSS('background-color', background);
+});
+
 test('creates the default journal on the first visit', async ({ page }) => {
   const mock = makeMockGoogle({ seedJournal: false });
   await installGoogleMock(page, mock);

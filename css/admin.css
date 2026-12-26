@@ -1,0 +1,20 @@
+.admin-shell { max-width: 1100px; margin: auto; padding: 24px 20px 60px; color: var(--text); }
+.admin-shell header { margin-bottom: 20px; }
+.admin-shell header h1 { font-size: 1.7rem; }
+.admin-shell header p, .admin-shell section > p { color: var(--muted); }
+.admin-shell section { margin-top: 20px; padding: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); }
+.admin-shell h2 { font-size: 1.15rem; margin-bottom: 12px; }
+.admin-shell label { display: flex; flex-direction: column; gap: 4px; font-size: .9rem; }
+.admin-shell input, .admin-shell select, .admin-shell textarea, .admin-shell button { font: inherit; }
+.admin-shell input:not([type="checkbox"]), .admin-shell select, .admin-shell textarea { min-width: 0; width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); }
+.admin-shell button { padding: 8px 14px; border: 1px solid var(--ink); border-radius: 7px; background: var(--ink); color: var(--on-ink); cursor: pointer; }
+.admin-shell button:disabled { cursor: wait; opacity: .6; }
+.table-wrap { overflow-x: auto; margin: 12px 0; }
+.admin-shell table { width: 100%; border-collapse: collapse; text-align: start; }
+.admin-shell th, .admin-shell td { padding: 8px; border-bottom: 1px solid var(--line); text-align: start; vertical-align: top; overflow-wrap: anywhere; }
+.admin-shell td:last-child { white-space: pre-wrap; }
+.fields, .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 12px 0; }
+.fields .checkbox { flex-direction: row; align-items: center; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+#admin-status { margin-bottom: 12px; }
+#admin-status.is-error { color: var(--danger); }

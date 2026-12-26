@@ -4,7 +4,8 @@ Steps that need console access (Google Cloud, Firebase, GitHub). Code changes ar
 
 Project references:
 - Firebase / GCP project: `field-activity-c17e6` (sender ID `932856201818`)
-- OAuth client (other GCP project): `265026579540-ahc7t8fnaqnjj0q4pcpbg9f3fh6i8q98.apps.googleusercontent.com`
+- OAuth client (same project since commit 9414fcc): `932856201818-iib66ik4b7eb7c8ajn3f97tfgb6e0q24.apps.googleusercontent.com`
+- Old OAuth client (project `265026579540`), no longer used: `265026579540-ahc7t8fnaqnjj0q4pcpbg9f3fh6i8q98.apps.googleusercontent.com`
 - Site: `https://fieldactivitylog.com`
 
 ## 1. Revoke the leaked GitHub token (urgent)
@@ -36,11 +37,16 @@ The key in `js/config.js` is public by design, but it should only work from our 
 Currently no documents appear in Firestore. Check:
 
 1. Firebase Console → **Authentication → Settings → Authorized domains** includes `fieldactivitylog.com`.
-2. **Authentication → Sign-in method → Google** is enabled. Under
-   **"Allowlist client IDs from external projects"**, add the OAuth client ID
-   `265026579540-ahc7t8fnaqnjj0q4pcpbg9f3fh6i8q98.apps.googleusercontent.com`.
-3. Open the site, sign in, and check the browser console for `Management backend unavailable`. Report any error.
-4. Confirm a user appears in **Authentication → Users** and a document appears in **Firestore → users**.
+2. **Authentication → Sign-in method → Google** is enabled. The OAuth client is now in the same project, so no external client allowlist is needed.
+3. Google Cloud Console → **APIs & Services → Credentials** → the OAuth client `932856201818-iib66…`:
+   - **Authorized JavaScript origins**: `https://fieldactivitylog.com` (plus `http://localhost:4173` for local testing).
+   - **Authorized redirect URIs** (used by the iPhone home-screen app, and when a browser blocks the popup):
+     `https://fieldactivitylog.com/` and `https://fieldactivitylog.com/admin.html`.
+4. **APIs & Services → Library**: enable **Google Sheets API** and **Google Drive API** in project `field-activity-c17e6`. The new client calls them from this project.
+5. **OAuth consent screen** of `field-activity-c17e6`: set **Publishing status → In production**.
+   In "Testing" mode only listed test users can sign in. The `spreadsheets` scope is sensitive, so unverified apps show a warning screen until Google verification is done.
+6. Open the site, sign in, and check the browser console for `Management backend unavailable`. Report any error.
+7. Confirm a user appears in **Authentication → Users** and a document appears in **Firestore → users**.
 
 ## 4. Set the first admin
 
@@ -65,12 +71,16 @@ This blocks scripted access to Firestore from outside the app, such as flooding 
 
 ## 7. Review OAuth consent screen and scopes
 
-1. Google Cloud Console (OAuth client project `265026579540`) → **OAuth consent screen**.
+1. Google Cloud Console (project `field-activity-c17e6`) → **OAuth consent screen**.
 2. Make sure the scopes listed match what the app requests:
    - `spreadsheets`
    - `drive.metadata.readonly`
    - `drive.file`
+   - `userinfo.email`
+   - `userinfo.profile`
 3. Make sure the app name, support email and authorized domain `fieldactivitylog.com` are set.
+
+4. Once the new client works for everyone, delete the old OAuth client in project `265026579540`.
 
 The `spreadsheets` scope grants access to all of a user's spreadsheets. Narrowing it is code task C3.
 
@@ -89,8 +99,8 @@ The `spreadsheets` scope grants access to all of a user's spreadsheets. Narrowin
 - **C2. App Check initialization.** Load the App Check SDK lazily and initialize it with the reCAPTCHA v3 site key from step 5.
   - Add `https://www.google.com/recaptcha/` and `https://content-firebaseappcheck.googleapis.com` to the CSP.
   - App Check stays off while the key is empty.
-- **C3. Narrow Google scopes (optional, larger).** Check whether the app can drop `spreadsheets` and rely on `drive.file` only, since the app creates its own sheet.
-  Needs a migration check for users whose sheet was created before.
+- **C3. Narrow Google scopes (optional, larger).** Check whether the app can drop `spreadsheets` and rely on `drive.file` only.
+  Not possible as-is: sheets created under the old OAuth client are not "files this app created" for the new client, so `drive.file` alone would lose access to them.
 - **C4. Admin portal deploy.** Commit and push `admin.html`, `js/admin.js`, `css/admin.css` and the save-button fix.
 
 ## Order
