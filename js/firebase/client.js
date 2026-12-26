@@ -7,18 +7,27 @@ let sdk = null;
 let auth = null;
 let db = null;
 let session = null;
+let initializing = null;
 
 export const isEnabled = () => Boolean(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId);
 export const getSession = () => session;
 
 async function init() {
     if (sdk) return;
-    const [app, authSdk, firestore] = await Promise.all(['app', 'auth', 'firestore'].map(name => import(`${FIREBASE_SDK_URL}/firebase-${name}.js`)));
-    const firebaseApp = app.initializeApp(FIREBASE_CONFIG);
-    // No popup resolver: sign-in reuses the Google token the app already has, so nothing extra is loaded.
-    auth = authSdk.initializeAuth(firebaseApp, { persistence: [authSdk.indexedDBLocalPersistence, authSdk.browserLocalPersistence] });
-    db = firestore.initializeFirestore(firebaseApp, { localCache: firestore.persistentLocalCache({ tabManager: firestore.persistentMultipleTabManager() }) });
-    sdk = { ...authSdk, ...firestore };
+    if (initializing) return initializing;
+    initializing = (async () => {
+        const [app, authSdk, firestore] = await Promise.all(['app', 'auth', 'firestore'].map(name => import(`${FIREBASE_SDK_URL}/firebase-${name}.js`)));
+        const firebaseApp = app.initializeApp(FIREBASE_CONFIG);
+        // No popup resolver: sign-in reuses the Google token the app already has, so nothing extra is loaded.
+        auth = authSdk.initializeAuth(firebaseApp, { persistence: [authSdk.indexedDBLocalPersistence, authSdk.browserLocalPersistence] });
+        db = firestore.initializeFirestore(firebaseApp, { localCache: firestore.persistentLocalCache({ tabManager: firestore.persistentMultipleTabManager() }) });
+        sdk = { ...authSdk, ...firestore };
+    })();
+    try {
+        await initializing;
+    } finally {
+        initializing = null;
+    }
 }
 
 // Signs in to Firebase as the Google account that opened the journal, without showing anything to the user.

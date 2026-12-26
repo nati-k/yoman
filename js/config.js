@@ -1,5 +1,5 @@
-export const CLIENT_ID = '265026579540-ahc7t8fnaqnjj0q4pcpbg9f3fh6i8q98.apps.googleusercontent.com';
-export const GOOGLE_SCOPES = 'https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.metadata.readonly https://www.googleapis.com/auth/drive.file';
+export const CLIENT_ID = '932856201818-iib66ik4b7eb7c8ajn3f97tfgb6e0q24.apps.googleusercontent.com';
+export const GOOGLE_SCOPES = 'https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.metadata.readonly https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/userinfo.profile';
 
 export const SPREADSHEET_TITLE = 'יומן ליווי גנים';
 export const DEFAULT_GARDENS = ['גן 1', 'גן 2', 'גן 3', 'גן 4', 'גן 5', 'גן 6'];
