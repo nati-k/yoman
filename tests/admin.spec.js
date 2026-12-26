@@ -1,4 +1,5 @@
-const { test, expect } = require('@playwright/test');
+import { expect, test } from '@playwright/test';
+import { CLIENT_ID } from '../js/config.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/13.5.1';
 const EMAIL = 'admin@example.com';
@@ -8,9 +9,10 @@ async function setup(page, role) {
   await page.route('https://www.googleapis.com/drive/v3/about**', route => route.fulfill({
     contentType: 'application/json', body: JSON.stringify({ user: { emailAddress: EMAIL } })
   }));
-  await page.addInitScript(({ role, email }) => {
+  await page.addInitScript(({ role, email, clientId }) => {
     localStorage.setItem('yoman_access_token', 'mock-access-token');
     localStorage.setItem('yoman_token_expiry', String(Date.now() + 3600000));
+    localStorage.setItem('yoman_token_client_id', clientId);
     window.__adminMock = {
       users: {
         admin: { email, role, googleName: 'Admin' },
@@ -26,7 +28,7 @@ async function setup(page, role) {
       window.__adminMock.users.admin.role = 'user';
       window.__adminMock.listener({ exists: () => true, data: () => window.__adminMock.users.admin, metadata: { fromCache: false } });
     };
-  }, { role, email: EMAIL });
+  }, { role, email: EMAIL, clientId: CLIENT_ID });
 
   const modules = {
     app: `export const initializeApp = config => ({ config });`,
