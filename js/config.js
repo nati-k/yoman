@@ -26,7 +26,7 @@ export const ABSENCE_COLOR = '#475569';
 
 // Management backend (user table, usage log, admin portal). Journal data never goes here; it stays in
 // Google Sheets. With an empty apiKey the app runs exactly as before, without Firebase.
-const firebaseConfig = {
+export const FIREBASE_CONFIG = {
   apiKey: "AIzaSyCKVZGOw0s81hVTtMd5L0UCjhnn11pvueI",
   authDomain: "field-activity-c17e6.firebaseapp.com",
   projectId: "field-activity-c17e6",
