@@ -1,5 +1,11 @@
 import { CLIENT_ID, GOOGLE_SCOPES, STORAGE_KEYS } from '../config.js';
 
+if (localStorage.getItem(STORAGE_KEYS.tokenClientId) !== CLIENT_ID) {
+    localStorage.removeItem(STORAGE_KEYS.token);
+    localStorage.removeItem(STORAGE_KEYS.tokenExpiry);
+    localStorage.setItem(STORAGE_KEYS.tokenClientId, CLIENT_ID);
+}
+
 export class AuthExpiredError extends Error {
     constructor() {
         super('החיבור ל-Google פג. התחבר מחדש ונסה שוב.');

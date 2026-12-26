@@ -40,6 +40,7 @@ export const FIREBASE_SDK_URL = 'https://www.gstatic.com/firebasejs/13.5.1';
 export const STORAGE_KEYS = {
     token: 'yoman_access_token',
     tokenExpiry: 'yoman_token_expiry',
+    tokenClientId: 'yoman_token_client_id',
     sheetId: 'yoman_sheet_id',
     draft: 'yoman_draft',
     lastGarden: 'yoman_last_garden',

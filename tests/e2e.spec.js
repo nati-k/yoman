@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { CLIENT_ID } from '../js/config.js';
 
 const BASE_URL = 'http://127.0.0.1:4173';
 const SHEETS_URL = 'https://sheets.googleapis.com/v4/spreadsheets';
@@ -246,10 +247,11 @@ async function installGoogleMock(page, mock) {
   await page.route('https://accounts.google.com/**', route => mock.handle(route));
   await page.route('https://www.googleapis.com/**', route => mock.handle(route));
   await page.route('https://sheets.googleapis.com/**', route => mock.handle(route));
-  await page.addInitScript(() => {
+  await page.addInitScript(clientId => {
     localStorage.setItem('yoman_access_token', 'mock-access-token');
     localStorage.setItem('yoman_token_expiry', String(Date.now() + 60 * 60 * 1000));
-  });
+    localStorage.setItem('yoman_token_client_id', clientId);
+  }, CLIENT_ID);
 }
 
 async function openJournal(page, mock) {
@@ -658,6 +660,20 @@ test.describe('home-screen app sign-in', () => {
     await page.route('https://www.googleapis.com/**', route => mock.handle(route));
     await page.route('https://sheets.googleapis.com/**', route => mock.handle(route));
   };
+
+  test('clears a saved token from the previous OAuth client', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('yoman_access_token', 'old-client-token');
+      localStorage.setItem('yoman_token_expiry', String(Date.now() + 60 * 60 * 1000));
+    });
+    await signedOutMock(page, makeMockGoogle());
+    await page.goto(`${BASE_URL}/index.html`);
+
+    await expect(page.locator('#auth-screen')).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem('yoman_access_token'))).toBeNull();
+    expect(await page.evaluate(() => localStorage.getItem('yoman_token_expiry'))).toBeNull();
+    expect(await page.evaluate(() => localStorage.getItem('yoman_token_client_id'))).toBe(CLIENT_ID);
+  });
 
   test('signs in by redirect, because the Google popup does not open in a home-screen app', async ({ page }) => {
     await page.addInitScript(() => {
