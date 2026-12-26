@@ -1,13 +1,12 @@
 import { STORAGE_KEYS } from '../config.js';
 import { DETAIL_FIELDS, DETAIL_LIMITS, getAccount, onAccountChange, saveAccount, track } from '../firebase/index.js';
-import { googleJson } from '../google/auth.js';
+import { getGoogleUserInfo } from '../google/auth.js';
 import { registerActions } from './actions.js';
 import { $, escapeHtml } from './dom.js';
 import { icon } from './icons.js';
 import { showToast } from './toast.js';
 import { applyVoice, getGender, hasChosenGender, setGender, useAccount } from './voice.js';
 
-const ABOUT_URL = 'https://www.googleapis.com/drive/v3/about?fields=user(displayName,emailAddress)';
 let profile = readProfile();
 const changeListeners = new Set();
 
@@ -24,9 +23,9 @@ export const onProfileChange = listener => changeListeners.add(listener);
 // The signed-in person decides the greeting: their name comes from Google, how to address them is their own choice.
 export async function loadProfile() {
     try {
-        const { user } = await googleJson(ABOUT_URL);
-        if (user?.displayName || user?.emailAddress) {
-            profile = { name: user.displayName || '', email: user.emailAddress || '' };
+        const user = await getGoogleUserInfo();
+        if (user?.name || user?.email) {
+            profile = { name: user.name || user.given_name || '', email: user.email || '' };
             localStorage.setItem(STORAGE_KEYS.profile, JSON.stringify(profile));
         }
     } catch (error) {

@@ -1,9 +1,10 @@
 import { track } from '../firebase/index.js';
 import { getAccessToken } from '../google/auth.js';
+import { pickSpreadsheet } from '../google/picker.js';
 import { getSpreadsheetId } from '../google/sheets.js';
 import { openDialog } from '../ui/dialog.js';
 import { showToast } from '../ui/toast.js';
-import { batchUpdate, createSpreadsheet, driveFile, findFile, folder, isOwnedBy, loadAccountId, ownerValue, readModel, updateFile } from './drive.js';
+import { batchUpdate, createSpreadsheet, driveFile, findFile, folder, isOwnedBy, ownerValue, readModel, updateFile } from './drive.js';
 import { blank, dimensionRequests, iso, sheetsFor, shift, shortDate, sunday, title, validateModel } from './model.js';
 import { draftKey, hooks, identity, isIOS, persist, reportError, state, status } from './state.js';
 import { XLSX_MIME, templateXlsx } from './xlsx.js';
@@ -75,9 +76,6 @@ export async function flush() {
                 remote = await updateFile(remote.id, `addParents=${parent.id}&`, { appProperties: { yomanOwner: ownerValue(identity()), yomanWeek: snapshot.week } });
             }
             if (!isOwnedBy(remote, identity())) throw new Error('קובץ השבוע שייך ליומן אחר.');
-            if (state.accountId && remote.appProperties.yomanOwner !== state.accountId) {
-                remote = await updateFile(remote.id, '', { appProperties: { yomanOwner: state.accountId } });
-            }
             const requests = [
                 { unmergeCells: { range: { sheetId: 0 } } },
                 ...sheets.map(sheet => ({ updateSheetProperties: { properties: sheet.properties, fields: 'gridProperties,rightToLeft,hidden' } })),
@@ -113,9 +111,13 @@ export async function loadWeek(value) {
         const draft = stored ? JSON.parse(stored) : null;
         let file = await findFile(week, identity());
         if (!file && draft?.fileId) {
-            const recovered = await driveFile(draft.fileId);
-            if (recovered.name !== title(week) || (recovered.appProperties?.yomanOwner && !isOwnedBy(recovered, identity()))) throw new Error('לא ניתן לשייך את קובץ הטיוטה לשבוע הזה.');
-            file = recovered;
+            try {
+                const recovered = await driveFile(draft.fileId);
+                if (recovered.name !== title(week) || (recovered.appProperties?.yomanOwner && !isOwnedBy(recovered, identity()))) throw new Error('לא ניתן לשייך את קובץ הטיוטה לשבוע הזה.');
+                file = recovered;
+            } catch (error) {
+                if (error.status !== 403 && error.status !== 404) throw error;
+            }
         }
         let model = file ? await readModel(file, week) : blank(week);
         let dirty = false;
@@ -145,15 +147,55 @@ export async function open() {
     state.owner = spreadsheetId;
     if (state.model) { hooks.render(); return; }
     try {
-        if (!state.accountId) state.accountId = await loadAccountId();
         await loadWeek(iso(new Date()));
     } catch (error) { reportError(error); }
+}
+
+async function pickWeekFile(week) {
+    const selected = await pickSpreadsheet(`בחרי את קובץ הגאנט של ${shortDate(week)}`);
+    if (!selected) return null;
+    if (selected.name !== title(week)) throw new Error(`בחרי את הקובץ "${title(week)}".`);
+    const remote = await driveFile(selected.id);
+    const model = await readModel(remote, week);
+    const file = await updateFile(remote.id, '', { appProperties: { yomanOwner: ownerValue(identity()), yomanWeek: week } });
+    return { file, model };
+}
+
+export async function selectExistingFile() {
+    if (state.busy || !state.model || state.file) return;
+    if (state.dirty && !await openDialog({
+        title: 'בחירת קובץ קיים',
+        text: 'הטיוטה המקומית לא נשמרה. בחירת קובץ קיים תחליף אותה.',
+        confirmLabel: 'המשך'
+    })) return;
+
+    state.busy = true;
+    hooks.renderButtons();
+    try {
+        const selected = await pickWeekFile(state.model.week);
+        if (!selected) return;
+        Object.assign(state, {
+            file: selected.file,
+            model: selected.model,
+            dirty: false,
+            exportFile: null,
+            exportPromise: null,
+            exportError: false,
+            exportVersion: state.exportVersion + 1
+        });
+        localStorage.removeItem(draftKey(state.model.week));
+        hooks.render();
+        status('נשמר בדרייב');
+    } finally {
+        state.busy = false;
+        hooks.renderButtons();
+    }
 }
 
 export function reset() {
     clearTimeout(state.timer);
     state.exportVersion++;
-    Object.assign(state, { owner: null, accountId: null, model: null, file: null, dirty: false, exportFile: null, exportPromise: null, exportError: false });
+    Object.assign(state, { owner: null, model: null, file: null, dirty: false, exportFile: null, exportPromise: null, exportError: false });
     document.getElementById('gantt-editor')?.close();
     const board = document.getElementById('gantt-board');
     if (board) board.innerHTML = '';
@@ -166,9 +208,14 @@ export async function copyPrevious() {
     hooks.renderButtons();
     try {
         const previous = shift(week, -7);
-        const file = await findFile(previous, identity());
-        if (!file) throw new Error('לא נמצא לו״ז לשבוע הקודם.');
-        const model = await readModel(file, previous);
+        let file = await findFile(previous, identity());
+        let model;
+        if (file) model = await readModel(file, previous);
+        else {
+            const selected = await pickWeekFile(previous);
+            if (!selected) throw new Error('לא נבחר קובץ לשבוע הקודם.');
+            ({ file, model } = selected);
+        }
         if (!await openDialog({ title: 'העתקה משבוע קודם', text: `להעתיק את התכנון של ${shortDate(previous)} לשבוע הנבחר?`, confirmLabel: 'העתק' })) return;
         state.busy = false;
         mutate(target => { target.activities = model.activities; target.events = model.events.map(event => ({ ...event, id: crypto.randomUUID() })); });

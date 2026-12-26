@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { CLIENT_ID } from '../js/config.js';
+import { CLIENT_ID, GOOGLE_SCOPES } from '../js/config.js';
 
 const BASE_URL = 'http://127.0.0.1:4173';
 const SHEETS_URL = 'https://sheets.googleapis.com/v4/spreadsheets';
@@ -25,7 +25,7 @@ const sheetTitleFromRange = range => {
   return match[1].replace(/''/g, "'");
 };
 
-function makeMockGoogle({ seedJournal = true } = {}) {
+function makeMockGoogle({ seedJournal = true, hideJournalFromDrive = false } = {}) {
   let nextSpreadsheet = 1;
   let nextDriveFile = 1;
   let nextSheetId = 1000;
@@ -106,8 +106,8 @@ function makeMockGoogle({ seedJournal = true } = {}) {
       });
     }
 
-    if (url.hostname === 'www.googleapis.com' && url.pathname === '/drive/v3/about') {
-      return json(route, { user: { permissionId: 'mock-account' } });
+    if (url.hostname === 'www.googleapis.com' && url.pathname === '/oauth2/v3/userinfo') {
+      return json(route, { name: 'Ronit Levi', email: 'teacher@example.com' });
     }
 
     if (url.hostname === 'www.googleapis.com' && url.pathname === '/drive/v3/files') {
@@ -121,7 +121,7 @@ function makeMockGoogle({ seedJournal = true } = {}) {
       const name = query.match(/name='((?:\\.|[^'])*)'/)?.[1]?.replace(/\\'/g, "'");
       const folderQuery = query.includes("mimeType='application/vnd.google-apps.folder'");
       const files = [...driveFiles.values()]
-        .filter(file => (!name || file.name === name) && (folderQuery
+        .filter(file => !(hideJournalFromDrive && file.id === JOURNAL_ID) && (!name || file.name === name) && (folderQuery
           ? file.mimeType === 'application/vnd.google-apps.folder'
           : file.mimeType === 'application/vnd.google-apps.spreadsheet'))
         .map(file => ({ ...file, modifiedTime: '2026-01-01T00:00:00Z' }));
@@ -248,6 +248,38 @@ async function installGoogleMock(page, mock) {
   await page.route('https://www.googleapis.com/**', route => mock.handle(route));
   await page.route('https://sheets.googleapis.com/**', route => mock.handle(route));
   await page.addInitScript(clientId => {
+    if (window.__pickerSelection === undefined) window.__pickerSelection = null;
+    window.google = window.google || {};
+    window.google.picker = {
+      Action: { CANCEL: 'cancel', PICKED: 'picked', LOADED: 'loaded', ERROR: 'error' },
+      Document: { ID: 'id', NAME: 'name', MIME_TYPE: 'mimeType' },
+      Response: { DOCUMENTS: 'docs' },
+      ViewId: { SPREADSHEETS: 'spreadsheets' },
+      DocsView: class { setIncludeFolders() { return this; } },
+      PickerBuilder: class {
+        setAppId() { return this; }
+        setDeveloperKey() { return this; }
+        setOAuthToken() { return this; }
+        setOrigin() { return this; }
+        setTitle() { return this; }
+        addView() { return this; }
+        setCallback(callback) { this.callback = callback; return this; }
+        build() {
+          return {
+            setVisible: visible => {
+              if (!visible) return;
+              this.callback({ action: 'loaded' });
+              queueMicrotask(() => {
+                const file = window.__pickerSelection;
+                this.callback(file
+                  ? { action: 'picked', docs: [{ id: file.id, name: file.name, mimeType: 'application/vnd.google-apps.spreadsheet' }] }
+                  : { action: 'cancel' });
+              });
+            }
+          };
+        }
+      }
+    };
     localStorage.setItem('yoman_access_token', 'mock-access-token');
     localStorage.setItem('yoman_token_expiry', String(Date.now() + 60 * 60 * 1000));
     localStorage.setItem('yoman_token_client_id', clientId);
@@ -279,7 +311,7 @@ test('creates the default journal on the first visit', async ({ page }) => {
   await installGoogleMock(page, mock);
   await page.goto(`${BASE_URL}/index.html`);
   await expect(page.locator('#dialog')).toBeVisible();
-  await expect(page.locator('#dialog-title')).toHaveText('לא נמצא קובץ נתונים');
+  await expect(page.locator('#dialog-title')).toHaveText('יצירת קובץ יומן');
   await page.locator('#dialog-confirm').click();
 
   await expect(page.locator('#app-screen')).toBeVisible();
@@ -289,6 +321,16 @@ test('creates the default journal on the first visit', async ({ page }) => {
   expect(mock.getSpreadsheetRows(journal.id, 'גן 1')[0]).toEqual(GARDEN_HEADERS);
   expect(mock.getSpreadsheetRows(journal.id, ATTENDANCE_TITLE)[0]).toEqual(ATTENDANCE_HEADERS);
   expect(mock.getSpreadsheetRows(journal.id, ABSENCES_TITLE)[0]).toEqual(ABSENCE_HEADERS);
+});
+
+test('loads an existing journal selected through Google Picker', async ({ page }) => {
+  const mock = makeMockGoogle({ hideJournalFromDrive: true });
+  await page.addInitScript(() => {
+    window.__pickerSelection = { id: 'journal-1', name: 'יומן ליווי גנים' };
+  });
+  await openJournal(page, mock);
+  await expect(page.locator('#entry-garden option')).toHaveCount(2);
+  expect(await page.evaluate(() => localStorage.getItem('yoman_sheet_id'))).toBe('journal-1');
 });
 
 test('loads the journal, ignores unrelated sheets, and backfills linked row IDs', async ({ page }) => {
@@ -570,9 +612,9 @@ test.describe('management backend', () => {
   async function openWithFirebase(page, options) {
     const mock = makeMockGoogle();
     await installGoogleMock(page, mock);
-    await page.route('https://www.googleapis.com/drive/v3/about**', route => route.fulfill({
+    await page.route('https://www.googleapis.com/oauth2/v3/userinfo**', route => route.fulfill({
       contentType: 'application/json',
-      body: JSON.stringify({ user: { permissionId: 'mock-account', displayName: 'Ronit Levi', emailAddress: EMAIL } })
+      body: JSON.stringify({ name: 'Ronit Levi', email: EMAIL })
     }));
     await enableFirebase(page, options);
     await page.goto(`${BASE_URL}/index.html`);
@@ -687,7 +729,7 @@ test.describe('home-screen app sign-in', () => {
     const params = new URL((await request).url()).searchParams;
     expect(params.get('response_type')).toBe('token');
     expect(params.get('redirect_uri')).toBe(`${BASE_URL}/`);
-    expect(params.get('scope')).toContain('spreadsheets');
+    expect(params.get('scope')).toBe(GOOGLE_SCOPES);
     expect(params.get('state')).toBeTruthy();
   });
 

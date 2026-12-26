@@ -8,6 +8,7 @@
 .auth-sub { font-size: 1rem; line-height: 1.75; max-width: 300px; }
 .auth-note { margin-top: 12px; color: var(--muted); font-size: .9rem; line-height: 1.6; max-width: 300px; }
 .auth-foot { margin-top: auto; padding-top: 28px; display: flex; flex-direction: column; gap: 14px; text-align: center; font-size: .8rem; color: var(--muted); }
+.auth-privacy-link { color: var(--pen); text-decoration: underline; text-underline-offset: .2em; }
 .google-btn { background: var(--ink); border: 0; color: var(--on-ink); padding: 14px 20px; border-radius: 9px 13px 10px 14px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; font-size: 1rem; box-shadow: 0 3px 0 #000; }
 .google-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #000; }
 .google-btn svg { background: #fff; border-radius: 50%; padding: 2px; width: 22px; height: 22px; }

@@ -5,7 +5,7 @@ import { icon } from '../ui/icons.js';
 import { showToast } from '../ui/toast.js';
 import { DAYS, DAY_END, DAY_START, SLOTS_PER_DAY, SLOT_MINUTES, SLOT_PIXELS, iso, lanes, minutes, shift, shortDate, time } from './model.js';
 import { hooks, isIOS, reportError, state } from './state.js';
-import { copyPrevious, download, flush, loadWeek, mutate, open } from './sync.js';
+import { copyPrevious, download, flush, loadWeek, mutate, open, selectExistingFile } from './sync.js';
 
 const html = value => escapeHtml(value);
 const gardenNames = () => store.gardens.map(garden => garden.name);
@@ -17,6 +17,9 @@ function renderButtons() {
     ['gantt-download', 'gantt-drive'].forEach(id => { document.getElementById(id).disabled = blocked || (!state.file && !state.dirty); });
     const downloadButton = document.getElementById('gantt-download');
     if (isIOS() && state.model && !state.exportFile && !state.exportError) downloadButton.disabled = true;
+    const selectFileButton = document.getElementById('gantt-select-file');
+    selectFileButton.hidden = !state.model || Boolean(state.file);
+    selectFileButton.disabled = blocked;
     document.getElementById('gantt-copy').hidden = Boolean(state.file || state.model?.events.length);
     const retry = document.getElementById('gantt-retry');
     retry.hidden = Boolean(state.model && !state.dirty);
@@ -114,7 +117,7 @@ function editType(id) {
 
 const TOOLBAR = () => `<div class="gantt-toolbar"><div><h2>גאנט למדריכה</h2><div id="gantt-range" class="muted-note"></div></div><div class="gantt-actions"><button id="gantt-drive" class="btn-secondary" type="button" title="פתיחה בדרייב" aria-label="פתיחה בדרייב">${icon('external-link')} פתיחה בדרייב</button><button id="gantt-download" class="btn-secondary" type="button" title="הורדת אקסל" aria-label="הורדת אקסל">${icon('download')} הורדה</button></div></div>`
     + `<div class="gantt-weekbar"><button id="gantt-prev" class="icon-btn" type="button" title="השבוע הקודם" aria-label="השבוע הקודם">${icon('chevron-right')}</button><label class="field"><span>שבוע שמתחיל ביום ראשון</span><input id="gantt-week" type="date"></label><button id="gantt-next" class="icon-btn" type="button" title="השבוע הבא" aria-label="השבוע הבא">${icon('chevron-left')}</button><button id="gantt-today" class="btn-secondary" type="button">השבוע</button></div>`
-    + `<div class="gantt-controls"><button id="gantt-add" class="btn" type="button">${icon('plus')} פעילות</button><button id="gantt-copy" class="btn-secondary" type="button">${icon('copy')} העתק משבוע קודם</button><span id="gantt-status" role="status" aria-live="polite">בחר שבוע</span><button id="gantt-retry" class="btn-secondary" type="button" hidden>${icon('cloud-upload')} שמור שוב</button></div>`
+    + `<div class="gantt-controls"><button id="gantt-add" class="btn" type="button">${icon('plus')} פעילות</button><button id="gantt-copy" class="btn-secondary" type="button">${icon('copy')} העתק משבוע קודם</button><button id="gantt-select-file" class="btn-secondary" type="button" hidden>פתיחת קובץ קיים</button><span id="gantt-status" role="status" aria-live="polite">בחר שבוע</span><button id="gantt-retry" class="btn-secondary" type="button" hidden>${icon('cloud-upload')} שמור שוב</button></div>`
     + '<div id="gantt-days" class="gantt-days" aria-label="יום לתצוגה"></div><div id="gantt-board" class="gantt-board"></div><h3 class="gantt-legend-title">מקרא פעילויות</h3><div id="gantt-legend" class="gantt-legend"></div>';
 
 const DIALOGS = () => `<dialog id="gantt-editor" class="gantt-dialog" dir="rtl"><form id="gantt-form"><div class="sheet-head"><h3 id="gantt-editor-title">פעילות חדשה</h3><button class="icon-btn" type="button" data-close="gantt-editor" title="סגירה" aria-label="סגירה">${icon('x')}</button></div>`
@@ -267,6 +270,7 @@ export function setupView() {
     document.getElementById('gantt-today').onclick = () => loadWeek(iso(new Date()));
     document.getElementById('gantt-add').onclick = () => editEvent();
     document.getElementById('gantt-copy').onclick = safe(copyPrevious);
+    document.getElementById('gantt-select-file').onclick = safe(selectExistingFile);
     document.getElementById('gantt-retry').onclick = safe(() => (state.model ? flush() : open()));
     document.getElementById('gantt-download').onclick = () => { download().catch(reportError); };
     document.getElementById('gantt-drive').onclick = safe(async () => {

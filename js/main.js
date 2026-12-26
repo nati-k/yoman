@@ -1,4 +1,5 @@
 import { AuthExpiredError, clearToken, hasValidToken, onAuthExpired, requestToken, takeRedirectError, usesRedirectLogin } from './google/auth.js';
+import { pickSpreadsheet } from './google/picker.js';
 import { setSpreadsheetId } from './google/sheets.js';
 import { onStoreChange, openJournal, resetStore, store } from './data/repository.js';
 import { initActions, registerActions } from './ui/actions.js';
@@ -45,10 +46,11 @@ async function loadApp() {
     blocked = cachedAccount(getProfile().email)?.blocked === true;
     try {
         const opened = await openJournal({
+            selectSpreadsheet: async () => pickSpreadsheet('בחרי את קובץ היומן שלך'),
             confirmCreate: async () => {
                 const create = await openDialog({
-                    title: 'לא נמצא קובץ נתונים',
-                    text: "לא נמצא בדרייב קובץ בשם 'יומן ליווי גנים'. האם ליצור קובץ חדש עם 6 גנים לדוגמה?",
+                    title: 'יצירת קובץ יומן',
+                    text: 'לא נבחר קובץ יומן קיים. האם ליצור קובץ חדש עם 6 גנים לדוגמה?',
                     confirmLabel: 'צור קובץ'
                 });
                 if (create) track('journal_create');

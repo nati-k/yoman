@@ -5,8 +5,8 @@ const EMAIL = 'admin@example.com';
 
 async function setup(page, role) {
   await page.route('https://accounts.google.com/**', route => route.fulfill({ contentType: 'text/javascript', body: '' }));
-  await page.route('https://www.googleapis.com/drive/v3/about**', route => route.fulfill({
-    contentType: 'application/json', body: JSON.stringify({ user: { emailAddress: EMAIL } })
+  await page.route('https://www.googleapis.com/oauth2/v3/userinfo**', route => route.fulfill({
+    contentType: 'application/json', body: JSON.stringify({ email: EMAIL })
   }));
   await page.addInitScript(({ role, email }) => {
     localStorage.setItem('yoman_access_token', 'mock-access-token');

@@ -39,12 +39,11 @@ Currently no documents appear in Firestore. Check:
 1. Firebase Console → **Authentication → Settings → Authorized domains** includes `fieldactivitylog.com`.
 2. **Authentication → Sign-in method → Google** is enabled. The OAuth client is now in the same project, so no external client allowlist is needed.
 3. Google Cloud Console → **APIs & Services → Credentials** → the OAuth client `932856201818-iib66…`:
-   - **Authorized JavaScript origins**: `https://fieldactivitylog.com` (plus `http://localhost:4173` for local testing).
+   - **Authorized JavaScript origins**: `https://fieldactivitylog.com`, `http://localhost:4174`, and `http://127.0.0.1:4173` for local testing.
    - **Authorized redirect URIs** (used by the iPhone home-screen app, and when a browser blocks the popup):
-     `https://fieldactivitylog.com/` and `https://fieldactivitylog.com/admin.html`.
+     `https://fieldactivitylog.com/`, `https://fieldactivitylog.com/admin.html`, `http://localhost:4174/`, and `http://127.0.0.1:4173/`.
 4. **APIs & Services → Library**: enable **Google Sheets API** and **Google Drive API** in project `field-activity-c17e6`. The new client calls them from this project.
-5. **OAuth consent screen** of `field-activity-c17e6`: set **Publishing status → In production**.
-   In "Testing" mode only listed test users can sign in. The `spreadsheets` scope is sensitive, so unverified apps show a warning screen until Google verification is done.
+5. **OAuth consent screen** of `field-activity-c17e6`: keep **Publishing status → Testing** while validating. Testing mode only permits listed test users; switch to **In production** after the Picker setup and user flow are verified. The app's current scopes are non-sensitive, but Google brand verification applies to a published External app that displays its app name or logo.
 6. Open the site, sign in, and check the browser console for `Management backend unavailable`. Report any error.
 7. Confirm a user appears in **Authentication → Users** and a document appears in **Firestore → users**.
 
@@ -72,17 +71,18 @@ This blocks scripted access to Firestore from outside the app, such as flooding 
 ## 7. Review OAuth consent screen and scopes
 
 1. Google Cloud Console (project `field-activity-c17e6`) → **OAuth consent screen**.
-2. Make sure the scopes listed match what the app requests:
-   - `spreadsheets`
-   - `drive.metadata.readonly`
+2. In **Data Access**, declare exactly the scopes the app requests:
    - `drive.file`
    - `userinfo.email`
    - `userinfo.profile`
-3. Make sure the app name, support email and authorized domain `fieldactivitylog.com` are set.
+   The app uses the Google Picker to let users select existing journal and Gantt spreadsheets. Do not add the broader `spreadsheets` or `drive.metadata.readonly` scopes.
+3. Enable **Google Picker API** in the same project. Create a separate browser API key restricted to:
+   - Websites: `https://fieldactivitylog.com/*`, `https://docs.google.com/*`, and `http://127.0.0.1:4173/*` only when local testing is needed.
+   - APIs: **Google Picker API** and **Google Drive API**.
+   Set that key in `PICKER_API_KEY` in `js/config.js`; the Picker App ID is the project number `932856201818`.
+4. Make sure the app name, support email and authorized domain `fieldactivitylog.com` are set. The privacy policy page is implemented at `https://fieldactivitylog.com/privacy.html`; verify it is publicly reachable after the Pages deployment, then enter that exact URL in Branding.
 
-4. Once the new client works for everyone, delete the old OAuth client in project `265026579540`.
-
-The `spreadsheets` scope grants access to all of a user's spreadsheets. Narrowing it is code task C3.
+5. Verify branding in **Verification Center** and publish the branding. With only the non-sensitive scopes above, sensitive/restricted-scope verification is not expected. Switch the audience to **In production** after the Picker setup is complete and tested. Keep the old OAuth client until existing users have migrated.
 
 ## 8. GitHub repository settings
 
@@ -99,10 +99,9 @@ The `spreadsheets` scope grants access to all of a user's spreadsheets. Narrowin
 - **C2. App Check initialization.** Load the App Check SDK lazily and initialize it with the reCAPTCHA v3 site key from step 5.
   - Add `https://www.google.com/recaptcha/` and `https://content-firebaseappcheck.googleapis.com` to the CSP.
   - App Check stays off while the key is empty.
-- **C3. Narrow Google scopes (optional, larger).** Check whether the app can drop `spreadsheets` and rely on `drive.file` only.
-  Not possible as-is: sheets created under the old OAuth client are not "files this app created" for the new client, so `drive.file` alone would lose access to them.
+- **C3. Narrow Google scopes with Picker.** The app and Data Access now use only `drive.file`, `userinfo.email`, and `userinfo.profile`. Google Picker API and a separate restricted key are configured. A live local sign-in/profile/journal and Picker open/cancel smoke test passed. The Playwright suite could not run because Playwright is not installed, and legacy Gantt-file migration still needs validation.
 - **C4. Admin portal deploy.** Commit and push `admin.html`, `js/admin.js`, `css/admin.css` and the save-button fix.
 
 ## Order
 
-1 → 2 → 3 → 4 → (C1, C4 deployed) → 5 + C2 → 6, 7, 8 any time → C3 later.
+1 → 2 → 3 → 4 → C1, C4 → C3 and Picker key → 5 + C2 → OAuth verification → production. Steps 6–8 can be done independently.

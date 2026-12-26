@@ -8,21 +8,10 @@ const FOLDER_NAME = 'גאנט למדריכה';
 export const api = (url, options = {}) => googleJson(url, options, 'שגיאת Google');
 export { jsonRequest };
 
-/**
- * identity = { owner, accountId }. New files are owned by the Google account so they survive
- * recreating the journal; files owned by the journal id stay valid.
- */
-export const ownerValue = identity => identity.accountId || identity.owner;
-export const isOwnedBy = (file, identity) => Boolean(file.appProperties?.yomanOwner) && [identity.owner, identity.accountId].includes(file.appProperties.yomanOwner);
+export const ownerValue = identity => identity.owner;
+export const isOwnedBy = (file, identity) => file.appProperties?.yomanOwner === identity.owner;
 
 export const driveFile = id => api(`${DRIVE_FILES}/${encodeURIComponent(id)}?fields=id,name,appProperties,parents`);
-
-export async function loadAccountId() {
-    try {
-        const about = await api('https://www.googleapis.com/drive/v3/about?fields=user(permissionId)');
-        return about.user?.permissionId ? `acct:${about.user.permissionId}` : null;
-    } catch { return null; }
-}
 
 // Duplicates (e.g. two devices creating the same week) resolve to the most recently modified copy.
 export async function findFile(week, identity) {

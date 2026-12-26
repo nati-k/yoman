@@ -1,4 +1,4 @@
-import { googleJson, hasValidToken, requestToken, takeRedirectError } from './google/auth.js';
+import { getGoogleUserInfo, hasValidToken, requestToken, takeRedirectError } from './google/auth.js';
 import { connect, isEnabled } from './firebase/client.js';
 import { DETAIL_FIELDS } from './firebase/account.js';
 
@@ -200,8 +200,8 @@ async function start() {
     $('admin-login').hidden = true;
     status('בודק הרשאות...');
     try {
-        const profile = await googleJson('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)');
-        const email = profile.user?.emailAddress;
+        const profile = await getGoogleUserInfo();
+        const email = profile.email;
         if (!email) throw new Error('לא התקבלה כתובת דוא״ל מחשבון Google.');
         const active = await connect(email);
         if (run !== generation) return;

@@ -11,10 +11,10 @@ function looksLikeGardenSheet(rows) {
 }
 
 /**
- * Finds the journal spreadsheet (or offers to create one) and loads it into the store.
+ * Finds, selects, or creates the journal spreadsheet and loads it into the store.
  * Returns false if the user declined to create a new journal.
  */
-export async function openJournal({ confirmCreate }) {
+export async function openJournal({ confirmCreate, selectSpreadsheet }) {
     if (getSpreadsheetId()) {
         try {
             await loadJournal();
@@ -29,6 +29,17 @@ export async function openJournal({ confirmCreate }) {
         setSpreadsheetId(foundId);
         await loadJournal();
         return true;
+    }
+    const selected = await selectSpreadsheet();
+    if (selected) {
+        setSpreadsheetId(selected.id);
+        try {
+            await loadJournal();
+            return true;
+        } catch (error) {
+            setSpreadsheetId(null);
+            throw error;
+        }
     }
     if (!await confirmCreate()) return false;
     await createSpreadsheet(SPREADSHEET_TITLE, [
