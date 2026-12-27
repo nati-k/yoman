@@ -196,24 +196,23 @@ function entryCard(entry, showGarden) {
     const tags = splitActivities(entry.activity)
         .map(value => `<span class="entry-activity-tag" style="--activity-color:${activityColor(value)}"><span class="activity-tag-dot" aria-hidden="true"></span>${escapeHtml(value)}</span>`).join('');
     const id = escapeHtml(entry.id);
-    return `<article class="entry-card">
-        <div class="entry-head">
-            <div class="entry-meta">
-                ${showGarden ? `<span class="entry-garden">${escapeHtml(gardenName(entry.gardenId))}</span>` : ''}
-                ${entry.timestamp ? `<span class="entry-date">${escapeHtml(entry.timestamp)}</span>` : ''}
-            </div>
-            <div class="entry-actions">
-                <button class="bt" type="button" data-action="entry-edit" data-id="${id}">${icon('pencil')} עריכה</button>
-                <button class="bt bt-todo" type="button" data-action="entry-delete" data-id="${id}">${icon('trash-2')} מחיקה</button>
-            </div>
-        </div>
+    const meta = [
+        showGarden ? `<span class="entry-garden">${escapeHtml(gardenName(entry.gardenId))}</span>` : '',
+        entry.timestamp ? `<span class="entry-date">${escapeHtml(entry.timestamp)}</span>` : ''
+    ].join('');
+    return `<article class="entry-card${entry.reported ? ' is-reported' : ''}">
+        ${meta ? `<div class="entry-meta">${meta}</div>` : ''}
         <div class="entry-text">${escapeHtml(entry.text)}</div>
         ${tags ? `<div class="entry-activities">${tags}</div>` : ''}
-        <div class="entry-status">
+        <div class="entry-foot">
             <label class="reported-toggle${entry.reported ? ' is-on' : ''}">
                 <input type="checkbox" data-reported-toggle data-id="${id}" ${entry.reported ? 'checked' : ''}>
                 <span class="when-off">${icon('square')}${say('markReported')}</span><span class="when-on">${icon('check')}דווח</span>
             </label>
+            <div class="entry-actions">
+                <button class="entry-icon-btn" type="button" data-action="entry-edit" data-id="${id}" aria-label="עריכה" title="עריכה">${icon('pencil')}</button>
+                <button class="entry-icon-btn is-danger" type="button" data-action="entry-delete" data-id="${id}" aria-label="מחיקה" title="מחיקה">${icon('trash-2')}</button>
+            </div>
         </div>
     </article>`;
 }
@@ -227,8 +226,8 @@ function absenceCard(absence) {
                 <span class="entry-date">${escapeHtml(formatDateRange(absence.from, absence.to))}</span>
             </div>
             <div class="entry-actions">
-                <button class="bt" type="button" data-action="absence-edit" data-id="${id}">${icon('pencil')} עריכה</button>
-                <button class="bt bt-todo" type="button" data-action="absence-delete" data-id="${id}">${icon('trash-2')} מחיקה</button>
+                <button class="entry-icon-btn" type="button" data-action="absence-edit" data-id="${id}" aria-label="עריכה" title="עריכה">${icon('pencil')}</button>
+                <button class="entry-icon-btn is-danger" type="button" data-action="absence-delete" data-id="${id}" aria-label="מחיקה" title="מחיקה">${icon('trash-2')}</button>
             </div>
         </div>
         ${absence.note ? `<div class="entry-text">${escapeHtml(absence.note)}</div>` : ''}

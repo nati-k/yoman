@@ -35,25 +35,34 @@
 .results-summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 14px 0 6px; }
 .day-heading { margin: 20px 0 6px; font-family: var(--hand); font-weight: 400; font-size: 1.35rem; color: var(--pen); display: flex; align-items: baseline; gap: 10px; }
 .day-heading::after { content: ""; flex: 1; border-bottom: 1.5px solid var(--ink); transform: translateY(-4px) rotate(.3deg); }
-.entry-card { position: relative; z-index: 0; padding: 10px 0 12px; border-bottom: 1px dashed rgba(42, 40, 35, .3); animation: rise .3s ease both; }
-.entry-card.is-absence { background: repeating-linear-gradient(135deg, transparent 0 7px, rgba(42,40,35,.06) 7px 8px); border: 1.4px dashed var(--muted); border-radius: 8px 12px 9px 12px; padding: 10px 12px; margin: 10px 0; }
-.entry-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 6px; }
-.entry-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
-.entry-garden { font-size: .95rem; font-weight: 700; color: var(--text); display: inline-flex; align-items: center; gap: 8px; }
+/* Each report is its own card; the inline-start stripe shows at a glance whether it was reported. */
+.entry-card { position: relative; z-index: 0; margin: 0 0 10px; padding: 12px 14px 4px; background: var(--surface); border: 1px solid var(--line); border-inline-start: 4px solid var(--pencil); border-radius: 12px; animation: rise .3s ease both; }
+.entry-card.is-reported { border-inline-start-color: var(--primary); }
+.entry-card.is-absence { background: var(--surface) repeating-linear-gradient(135deg, transparent 0 7px, rgba(42,40,35,.06) 7px 8px); border: 1.4px dashed var(--muted); padding: 6px 14px 10px; }
+.entry-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.entry-meta { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; min-width: 0; margin-bottom: 4px; overflow-wrap: anywhere; }
+.entry-head .entry-meta { margin-bottom: 0; }
+.entry-garden { font-size: .95rem; font-weight: 700; color: var(--text); }
 .is-absence .entry-garden { font-family: var(--hand); font-weight: 400; font-size: 1.2rem; color: var(--pen); }
-.entry-date { font-size: .76rem; color: var(--muted); font-weight: 500; }
-.entry-actions, .row-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.entry-actions .bt, .row-actions .bt { padding-inline: 9px; }
-.entry-text { font-size: .96rem; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+.entry-date { font-size: .78rem; color: var(--muted); font-weight: 500; }
+.row-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.row-actions .bt { padding-inline: 9px; }
+.entry-text { font-size: 1rem; line-height: 1.65; white-space: pre-wrap; word-break: break-word; }
 .entry-activities { display: flex; flex-wrap: wrap; gap: 6px 10px; margin-top: 8px; }
 .entry-activity-tag { display: inline; padding: 0 3px; color: var(--muted); font-size: .8rem; font-weight: 500; background: linear-gradient(transparent 58%, color-mix(in srgb, var(--activity-color) 40%, transparent) 58%); }
 .activity-tag-dot { display: none; }
-.entry-status { display: flex; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.entry-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
+.entry-actions { display: flex; align-items: center; gap: 2px; flex: none; }
+.entry-icon-btn { width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 10px; background: transparent; color: var(--muted); cursor: pointer; }
+.entry-icon-btn .icon { width: 18px; height: 18px; }
+.entry-icon-btn:hover, .entry-icon-btn:focus-visible { background: var(--paper-dark); color: var(--text); }
+.entry-icon-btn.is-danger:hover, .entry-icon-btn.is-danger:focus-visible { color: var(--pencil); }
+.entry-icon-btn:focus-visible { outline: 2px solid var(--pen); outline-offset: 1px; }
 
-/* "Reported" is a button that flips between a red-pencil to-do and a green done mark. */
-.reported-toggle { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 3px 11px; border: 1.5px solid var(--pencil); border-radius: 7px 10px 8px 11px; background: var(--surface); color: var(--pencil); font-size: .82rem; font-weight: 700; cursor: pointer; min-height: 44px; box-shadow: 0 2px 0 var(--pencil); }
-.reported-toggle:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--pencil); }
-.reported-toggle.is-on { border-color: var(--primary); background: rgba(37, 96, 74, .09); color: var(--primary); box-shadow: 0 2px 0 var(--primary); }
+/* "Reported" flips between a red-pencil to-do and a green done mark. */
+.reported-toggle { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 2px; background: transparent; color: var(--pencil); font-size: .84rem; font-weight: 700; cursor: pointer; }
+.reported-toggle .icon { width: 18px; height: 18px; }
+.reported-toggle.is-on { color: var(--primary); }
 .reported-toggle input { position: absolute; inset: -2px; width: calc(100% + 4px); height: calc(100% + 4px); margin: 0; opacity: 0; cursor: pointer; }
 .reported-toggle .when-on { display: none; }
 .reported-toggle.is-on .when-on { display: inline-flex; }
@@ -80,7 +89,5 @@
 #filters-sheet .field-row { margin-top: 12px; }
 
 @media (max-width: 720px) {
-    .entry-actions { gap: 4px; }
-    .entry-actions .bt, .entry-status .reported-toggle { padding-inline: 6px; gap: 4px; font-size: .8rem; }
-    .entry-actions svg.icon, .entry-status svg.icon { width: 16px; height: 16px; }
+    .entry-card { padding-inline: 12px 10px; }
 }
