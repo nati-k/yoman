@@ -203,16 +203,18 @@ function entryCard(entry, showGarden) {
                 ${entry.timestamp ? `<span class="entry-date">${escapeHtml(entry.timestamp)}</span>` : ''}
             </div>
             <div class="entry-actions">
-                <label class="reported-toggle${entry.reported ? ' is-on' : ''}">
-                    <input type="checkbox" data-reported-toggle data-id="${id}" ${entry.reported ? 'checked' : ''}>
-                    <span class="when-off">${icon('square')}${say('markReported')}</span><span class="when-on">${icon('check')}דווח</span>
-                </label>
                 <button class="bt" type="button" data-action="entry-edit" data-id="${id}">${icon('pencil')} עריכה</button>
                 <button class="bt bt-todo" type="button" data-action="entry-delete" data-id="${id}">${icon('trash-2')} מחיקה</button>
             </div>
         </div>
         <div class="entry-text">${escapeHtml(entry.text)}</div>
         ${tags ? `<div class="entry-activities">${tags}</div>` : ''}
+        <div class="entry-status">
+            <label class="reported-toggle${entry.reported ? ' is-on' : ''}">
+                <input type="checkbox" data-reported-toggle data-id="${id}" ${entry.reported ? 'checked' : ''}>
+                <span class="when-off">${icon('square')}${say('markReported')}</span><span class="when-on">${icon('check')}דווח</span>
+            </label>
+        </div>
     </article>`;
 }
 

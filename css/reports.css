@@ -48,6 +48,7 @@
 .entry-activities { display: flex; flex-wrap: wrap; gap: 6px 10px; margin-top: 8px; }
 .entry-activity-tag { display: inline; padding: 0 3px; color: var(--muted); font-size: .8rem; font-weight: 500; background: linear-gradient(transparent 58%, color-mix(in srgb, var(--activity-color) 40%, transparent) 58%); }
 .activity-tag-dot { display: none; }
+.entry-status { display: flex; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
 
 /* "Reported" is a button that flips between a red-pencil to-do and a green done mark. */
 .reported-toggle { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 3px 11px; border: 1.5px solid var(--pencil); border-radius: 7px 10px 8px 11px; background: var(--surface); color: var(--pencil); font-size: .82rem; font-weight: 700; cursor: pointer; min-height: 44px; box-shadow: 0 2px 0 var(--pencil); }
@@ -80,6 +81,6 @@
 
 @media (max-width: 720px) {
     .entry-actions { gap: 4px; }
-    .entry-actions .bt, .entry-actions .reported-toggle { padding-inline: 6px; gap: 4px; font-size: .8rem; }
-    .entry-actions svg.icon { width: 16px; height: 16px; }
+    .entry-actions .bt, .entry-status .reported-toggle { padding-inline: 6px; gap: 4px; font-size: .8rem; }
+    .entry-actions svg.icon, .entry-status svg.icon { width: 16px; height: 16px; }
 }

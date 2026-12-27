@@ -629,8 +629,10 @@ test('exposes garden and report actions on small screens', { tag: '@cross-platfo
     expect(box.height).toBeGreaterThanOrEqual(44);
     actionBoxes.push(box);
   }
-  expect(Math.abs(actionBoxes[0].y - actionBoxes[1].y)).toBeLessThan(3);
+  expect(actionBoxes[0].y).toBeGreaterThan(actionBoxes[1].y + actionBoxes[1].height);
   expect(Math.abs(actionBoxes[1].y - actionBoxes[2].y)).toBeLessThan(3);
+  await card.locator('[data-reported-toggle]').click();
+  await expect(card.locator('[data-reported-toggle]')).toBeChecked();
   await card.getByRole('button', { name: 'עריכה' }).click();
   await expect(page.locator('#edit-sheet')).toBeVisible();
 });
