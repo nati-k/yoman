@@ -667,6 +667,13 @@ test.describe('management backend', () => {
   // and window.__fbAdmin(changes) plays an admin editing the user's record from the portal.
   const FAKE_SDK = {
     app: `export const initializeApp = config => ({ config });`,
+    'app-check': `
+      const fb = window.__fb;
+      export class ReCaptchaEnterpriseProvider { constructor(siteKey) { this.siteKey = siteKey; } }
+      export const initializeAppCheck = (app, options) => {
+        fb.appCheck = { siteKey: options.provider.siteKey, isTokenAutoRefreshEnabled: options.isTokenAutoRefreshEnabled };
+        return {};
+      };`,
     auth: `
       const fb = window.__fb;
       export const indexedDBLocalPersistence = {};
@@ -707,16 +714,20 @@ test.describe('management backend', () => {
   async function enableFirebase(page, { available = true } = {}) {
     await page.route('**/js/config.js', async route => {
       const original = await (await route.fetch()).text();
-      await route.fulfill({ contentType: 'text/javascript', body: original.replace("apiKey: ''", "apiKey: 'test-key'").replace("projectId: ''", "projectId: 'test-project'") });
+      const body = original
+        .replace("apiKey: ''", "apiKey: 'test-key'")
+        .replace("projectId: ''", "projectId: 'test-project'")
+        .replace("APP_CHECK_RECAPTCHA_ENTERPRISE_SITE_KEY = ''", "APP_CHECK_RECAPTCHA_ENTERPRISE_SITE_KEY = 'test-site-key'");
+      await route.fulfill({ contentType: 'text/javascript', body });
     });
     await page.route(`${SDK}/**`, route => {
       if (!available) return route.abort();
-      const name = route.request().url().match(/firebase-(\w+)\.js$/)[1];
+      const name = route.request().url().match(/firebase-([\w-]+)\.js$/)[1];
       return route.fulfill({ contentType: 'text/javascript', body: FAKE_SDK[name], headers: { 'access-control-allow-origin': '*' } });
     });
     await page.addInitScript(() => {
       const saved = JSON.parse(sessionStorage.getItem('fb') || 'null');
-      window.__fb = { users: saved?.users || {}, usage: [], listeners: {}, signIns: [] };
+      window.__fb = { users: saved?.users || {}, usage: [], listeners: {}, signIns: [], appCheck: null };
       // The fake user table survives reloads, like the real one.
       window.addEventListener('pagehide', () => sessionStorage.setItem('fb', JSON.stringify({ users: window.__fb.users })));
     });
@@ -745,6 +756,10 @@ test.describe('management backend', () => {
     expect(record).toMatchObject({ googleName: 'Ronit Levi', sessionCount: 1 });
     expect(record.role).toBeUndefined();
     expect(await page.evaluate(() => window.__fb.signIns)).toEqual(['mock-access-token']);
+    expect(await page.evaluate(() => window.__fb.appCheck)).toEqual({
+      siteKey: 'test-site-key',
+      isTokenAutoRefreshEnabled: true
+    });
 
     await page.locator('#entry-garden').selectOption('101');
     await page.locator('#entry-text').fill('ביקור בגן');

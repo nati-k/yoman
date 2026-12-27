@@ -32,6 +32,9 @@ async function setup(page, role) {
 
   const modules = {
     app: `export const initializeApp = config => ({ config });`,
+    'app-check': `
+      export class ReCaptchaEnterpriseProvider { constructor(siteKey) { this.siteKey = siteKey; } }
+      export const initializeAppCheck = (app, options) => ({ app, options });`,
     auth: `
       export const indexedDBLocalPersistence = {}, browserLocalPersistence = {};
       export const initializeAuth = () => ({ currentUser: null, authStateReady: async () => {} });
@@ -75,7 +78,7 @@ async function setup(page, role) {
       }`
   };
   await page.route(`${SDK}/**`, route => {
-    const name = route.request().url().match(/firebase-(\w+)\.js$/)[1];
+    const name = route.request().url().match(/firebase-([\w-]+)\.js$/)[1];
     return route.fulfill({ contentType: 'text/javascript', body: modules[name], headers: { 'access-control-allow-origin': '*' } });
   });
   await page.goto('/admin.html', { waitUntil: 'domcontentloaded' });

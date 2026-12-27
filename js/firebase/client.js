@@ -1,4 +1,4 @@
-import { FIREBASE_CONFIG, FIREBASE_SDK_URL } from '../config.js';
+import { APP_CHECK_RECAPTCHA_ENTERPRISE_SITE_KEY, FIREBASE_CONFIG, FIREBASE_SDK_URL } from '../config.js';
 import { getAccessToken } from '../google/auth.js';
 
 // Firebase is loaded on demand from Google's CDN, so the journal never waits for it and keeps working
@@ -16,8 +16,16 @@ async function init() {
     if (sdk) return;
     if (initializing) return initializing;
     initializing = (async () => {
-        const [app, authSdk, firestore] = await Promise.all(['app', 'auth', 'firestore'].map(name => import(`${FIREBASE_SDK_URL}/firebase-${name}.js`)));
+        const modules = ['app', 'auth', 'firestore'];
+        if (APP_CHECK_RECAPTCHA_ENTERPRISE_SITE_KEY) modules.push('app-check');
+        const [app, authSdk, firestore, appCheck] = await Promise.all(modules.map(name => import(`${FIREBASE_SDK_URL}/firebase-${name}.js`)));
         const firebaseApp = app.initializeApp(FIREBASE_CONFIG);
+        if (appCheck) {
+            appCheck.initializeAppCheck(firebaseApp, {
+                provider: new appCheck.ReCaptchaEnterpriseProvider(APP_CHECK_RECAPTCHA_ENTERPRISE_SITE_KEY),
+                isTokenAutoRefreshEnabled: true
+            });
+        }
         // No popup resolver: sign-in reuses the Google token the app already has, so nothing extra is loaded.
         auth = authSdk.initializeAuth(firebaseApp, { persistence: [authSdk.indexedDBLocalPersistence, authSdk.browserLocalPersistence] });
         db = firestore.initializeFirestore(firebaseApp, { localCache: firestore.persistentLocalCache({ tabManager: firestore.persistentMultipleTabManager() }) });

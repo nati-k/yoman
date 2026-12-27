@@ -55,12 +55,10 @@ Currently no documents appear in Firestore. Check:
 
 ## 5. Enable Firebase App Check
 
-This blocks scripted access to Firestore from outside the app, such as flooding the usage log.
+App Check is registered for the web app with **reCAPTCHA Enterprise**. Enforcement remains off.
 
-1. Firebase Console → **App Check → Apps** → register the web app with **reCAPTCHA v3**.
-   - Create the reCAPTCHA v3 site key at https://www.google.com/recaptcha/admin for the domain `fieldactivitylog.com`.
-2. Send the **site key** (public) so the code can initialize App Check (see code task C2).
-3. After the code is deployed, watch **App Check → APIs → Cloud Firestore → metrics** for a few days.
+1. Configure the public Enterprise site key in `APP_CHECK_RECAPTCHA_ENTERPRISE_SITE_KEY` in `js/config.js` when ready to enable the client integration. The code keeps App Check off while this value is empty.
+2. After deploying the integration, watch **App Check → APIs → Cloud Firestore → metrics** for a few days.
    Turn on **Enforce** only when nearly all requests are verified.
 
 ## 6. Budget alert
@@ -94,11 +92,11 @@ This blocks scripted access to Firestore from outside the app, such as flooding 
 
 ## Code tasks (done in the repo, not in a console)
 
-- **C1. Rules: a blocked admin loses admin rights.** Updated `isAdmin()` in `firestore.rules` to require `blocked != true`. Deploy the rules with `firebase deploy --only firestore:rules`, or paste them into Firestore → Rules.
-- **C2. App Check initialization.** Load the App Check SDK lazily and initialize it with the reCAPTCHA v3 site key from step 5.
-  - Add `https://www.google.com/recaptcha/` and `https://content-firebaseappcheck.googleapis.com` to the CSP.
-  - App Check stays off while the key is empty.
-- **C3. Narrow Google scopes with Picker.** The app and Data Access now use only `drive.file`, `userinfo.email`, and `userinfo.profile`. Google Picker API and a separate restricted key are configured. A live local sign-in/profile/journal and Picker open/cancel smoke test passed. The Playwright suite could not run because Playwright is not installed, and legacy Gantt-file migration still needs validation.
+- **C1. Rules: a blocked admin loses admin rights.** `isAdmin()` also requires `blocked != true`. Deployed to Firebase project `field-activity-c17e6`.
+- **C2. App Check initialization.** The client conditionally loads the App Check SDK and initializes it with the Enterprise site key from step 5.
+  - The site-key setting is currently empty, so App Check is disabled in the app; enforcement is also off in Firebase.
+  - The CSP allows the reCAPTCHA and App Check endpoints required by the integration.
+- **C3. Narrow Google scopes with Picker.** The app and Data Access now use only `drive.file`, `userinfo.email`, and `userinfo.profile`. Google Picker API and a separate restricted key are configured. A live local sign-in/profile/journal and Picker open/cancel smoke test passed. The Playwright suite passes; legacy Gantt-file migration still needs validation.
 - **C4. Admin portal deploy.** Commit and push `admin.html`, `js/admin.js`, `css/admin.css` and the save-button fix.
 
 ## Order

@@ -37,6 +37,7 @@ export const FIREBASE_CONFIG = {
   appId: "1:932856201818:web:3c664e7600b959de344e63"
 };
 
+export const APP_CHECK_RECAPTCHA_ENTERPRISE_SITE_KEY = '';
 export const FIREBASE_SDK_URL = 'https://www.gstatic.com/firebasejs/13.5.1';
 
 export const STORAGE_KEYS = {
