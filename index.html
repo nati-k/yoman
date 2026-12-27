@@ -91,7 +91,10 @@
                         <button type="button" class="chip" data-kind="מחלה">מחלה</button>
                     </div>
                     <div id="report-fields">
-                        <span class="field-label" id="garden-label">באיזה גן?</span>
+                        <div class="field-head">
+                            <span class="field-label" id="garden-label">באיזה גן?</span>
+                            <button class="field-link" type="button" data-action="manage-gardens"><span data-icon="pencil"></span>ניהול גנים</button>
+                        </div>
                         <div class="chip-row" id="garden-chips" role="group" aria-labelledby="garden-label"></div>
                         <select id="entry-garden" class="visually-hidden" tabindex="-1" aria-hidden="true"></select>
                         <span class="field-label" id="date-label">מתי?</span>

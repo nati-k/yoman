@@ -25,7 +25,7 @@ const sheetTitleFromRange = range => {
   return match[1].replace(/''/g, "'");
 };
 
-function makeMockGoogle({ seedJournal = true, hideJournalFromDrive = false } = {}) {
+function makeMockGoogle({ seedJournal = true, hideJournalFromDrive = false, extraGardens = 0 } = {}) {
   let nextSpreadsheet = 1;
   let nextDriveFile = 1;
   let nextSheetId = 1000;
@@ -47,6 +47,7 @@ function makeMockGoogle({ seedJournal = true, hideJournalFromDrive = false } = {
   ]);
   addSheet(journal, ABSENCES_TITLE, 202, [ABSENCE_HEADERS]);
   addSheet(journal, 'גיליון אחר', 203, [['מזהה', 'נתונים'], ['x', 'לא גן']]);
+  for (let index = 1; index <= extraGardens; index++) addSheet(journal, `גן נוסף ${index}`, 300 + index, [GARDEN_HEADERS]);
   if (seedJournal) {
     spreadsheets.set(journal.id, journal);
     driveFiles.set(journal.id, {
@@ -304,6 +305,18 @@ test('keeps the save button legible while the form is incomplete and while busy'
   await page.locator('#entry-text').fill('דיווח');
   await expect(button).not.toHaveClass(/is-off/);
   await expect(button).toHaveCSS('background-color', background);
+});
+
+test('shows ten gardens before folding the rest, and links to garden management', async ({ page }) => {
+  await openJournal(page, makeMockGoogle({ extraGardens: 10 }));
+  const chips = page.locator('#garden-chips [data-garden-chip]');
+  await expect(chips).toHaveCount(10);
+  await expect(page.locator('#garden-chips [data-garden-more]')).toHaveText('עוד גנים (2)');
+  await page.locator('#garden-chips [data-garden-more]').click();
+  await expect(chips).toHaveCount(12);
+
+  await page.locator('#report-fields').getByRole('button', { name: 'ניהול גנים' }).click();
+  await expect(page.locator('#gardens-sheet')).toBeVisible();
 });
 
 test('shows that a report is being saved and ignores a second tap meanwhile', async ({ page }) => {

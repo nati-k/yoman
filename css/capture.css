@@ -69,6 +69,12 @@
 .composer-note textarea { min-height: 56px; }
 /* Garden / date choice */
 .field-label { font-family: var(--hand); font-size: 1rem; color: var(--pen); display: block; margin-bottom: 6px; }
+.field-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.field-link { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; margin-top: -6px; margin-inline-end: -6px; padding: 4px 6px; border: 0; background: none; color: var(--muted); font-size: .82rem; cursor: pointer; text-decoration: underline; text-decoration-style: dotted; text-underline-offset: .25em; }
+.field-link svg.icon { width: 14px; height: 14px; }
+.field-link:focus-visible { color: var(--pen); }
+@media (hover: hover) { .field-link:hover { color: var(--pen); } }
+#edit-sheet-body .field-link { display: none; }
 .chip-more { border-style: dashed; color: var(--muted); }
 .chip-date { position: relative; display: inline-flex; align-items: center; overflow: hidden; }
 .chip-date input[type="date"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; -webkit-appearance: none; appearance: none; font-size: 16px; }

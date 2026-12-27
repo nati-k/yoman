@@ -14,7 +14,7 @@ let editingAbsence = null;
 let selectedActivities = [];
 let pendingDraftGardenId = null;
 let gardensExpanded = false;
-const VISIBLE_GARDEN_CHIPS = 5;
+const VISIBLE_GARDEN_CHIPS = 10;
 let justSaved = null;
 let attempted = false;
 
@@ -147,8 +147,8 @@ function renderGardenChips() {
     const ordered = [...store.gardens].sort((first, second) => (String(second.id) === lastId) - (String(first.id) === lastId));
     const needsMore = ordered.length > VISIBLE_GARDEN_CHIPS;
     const selectedIndex = ordered.findIndex(garden => String(garden.id) === selected);
-    if (needsMore && selectedIndex >= VISIBLE_GARDEN_CHIPS - 1) gardensExpanded = true;
-    const shown = needsMore && !gardensExpanded ? ordered.slice(0, VISIBLE_GARDEN_CHIPS - 1) : ordered;
+    if (needsMore && selectedIndex >= VISIBLE_GARDEN_CHIPS) gardensExpanded = true;
+    const shown = needsMore && !gardensExpanded ? ordered.slice(0, VISIBLE_GARDEN_CHIPS) : ordered;
     $('garden-chips').innerHTML = shown.map(garden => `<button type="button" class="chip${String(garden.id) === selected ? ' is-active' : ''}" data-garden-chip="${garden.id}" aria-pressed="${String(garden.id) === selected}">${escapeHtml(garden.name)}</button>`).join('')
         + (needsMore && !gardensExpanded ? `<button type="button" class="chip chip-more" data-garden-more>עוד גנים (${ordered.length - shown.length})</button>` : '');
 }
