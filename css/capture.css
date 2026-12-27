@@ -36,6 +36,11 @@
 .btn-save:active { transform: translateY(2px); box-shadow: 0 1px 0 #000; }
 .btn-save.is-off { border-style: dashed; }
 .btn-save:disabled { opacity: 1; }
+.btn-save.is-saving { position: relative; cursor: progress; }
+.btn-save.is-saving > * { visibility: hidden; }
+.btn-save.is-saving::after { content: "שומר…"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; animation: save-pulse 1s ease-in-out infinite alternate; }
+@keyframes save-pulse { from { opacity: 1; } to { opacity: .6; } }
+@media (prefers-reduced-motion: reduce) { .btn-save.is-saving::after { animation: none; } }
 .save-bar.is-saved { background: color-mix(in srgb, var(--primary) 12%, var(--paper-dark)); }
 .is-missing { outline: 2px dashed var(--pencil); outline-offset: 3px; border-radius: 8px; }
 

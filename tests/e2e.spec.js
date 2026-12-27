@@ -306,6 +306,33 @@ test('keeps the save button legible while the form is incomplete and while busy'
   await expect(button).toHaveCSS('background-color', background);
 });
 
+test('shows that a report is being saved and ignores a second tap meanwhile', async ({ page }) => {
+  const mock = makeMockGoogle();
+  await openJournal(page, mock);
+  let release;
+  const held = new Promise(resolve => { release = resolve; });
+  let writes = 0;
+  await page.route('https://sheets.googleapis.com/**', async route => {
+    if (route.request().method() === 'GET') return route.fallback();
+    writes++;
+    await held;
+    await route.fallback();
+  });
+  await page.locator('#garden-chips .chip').first().click();
+  await page.locator('#entry-text').fill('דיווח איטי');
+  const button = page.locator('#save-btn');
+  await button.click();
+  await expect(button).toHaveClass(/is-saving/);
+  await expect(button).toHaveAttribute('aria-busy', 'true');
+  await expect(page.locator('#save-detail')).toHaveText('שומר…');
+  await expect(button).toHaveCSS('opacity', '1');
+  await button.click({ force: true });
+  release();
+  await expect(page.locator('#save-title')).toHaveText('הדיווח נשמר ביומן');
+  await expect(button).not.toHaveClass(/is-saving/);
+  expect(writes).toBe(1);
+});
+
 test('creates the default journal on the first visit', async ({ page }) => {
   const mock = makeMockGoogle({ seedJournal: false });
   await installGoogleMock(page, mock);

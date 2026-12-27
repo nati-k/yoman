@@ -454,6 +454,22 @@ export function forgetItem(item) {
     if (item === editingEntry || item === editingAbsence) cancelEdit();
 }
 
+// Saving takes a moment; the button says so, otherwise a second tap looks like the one that worked.
+async function withSaving(write) {
+    const button = $('save-btn');
+    button.classList.add('is-saving');
+    button.setAttribute('aria-busy', 'true');
+    $('save-detail').textContent = 'שומר…';
+    $('save-detail').className = '';
+    try {
+        return await write();
+    } finally {
+        button.classList.remove('is-saving');
+        button.removeAttribute('aria-busy');
+        syncSave();
+    }
+}
+
 async function saveCurrent() {
     if (entryKind === 'report') await saveReport();
     else await saveCurrentAbsence();
@@ -469,10 +485,10 @@ async function saveReport() {
 
     const entry = editingEntry;
     const summaryTitle = `${gardenById(gardenId).name} · ${dayLabel(date)}`;
-    const saved = await runWrite(
+    const saved = await withSaving(() => runWrite(
         () => (entry ? updateEntry(entry, { gardenId, date, text, activity }) : createEntry({ gardenId, date, text, activity })),
         { success: entry ? 'הדיווח עודכן' : undefined }
-    );
+    ));
     if (!saved) return;
     localStorage.setItem(STORAGE_KEYS.lastGarden, String(gardenId));
     editingEntry = null;
@@ -493,7 +509,7 @@ async function saveCurrentAbsence() {
     const wasEditing = Boolean(editingAbsence);
     const kind = entryKind;
     const summary = `${kind} · ${from === to ? shortDay(from) : `${shortDay(from)}–${shortDay(to)}`}`;
-    const saved = await runWrite(() => saveAbsence(editingAbsence, { from, to, type: kind, note }), { success: wasEditing ? 'ההיעדרות נשמרה' : undefined, failure: 'שמירת ההיעדרות נכשלה' });
+    const saved = await withSaving(() => runWrite(() => saveAbsence(editingAbsence, { from, to, type: kind, note }), { success: wasEditing ? 'ההיעדרות נשמרה' : undefined, failure: 'שמירת ההיעדרות נכשלה' }));
     if (!saved) return;
     editingAbsence = null;
     resetAbsenceForm();
