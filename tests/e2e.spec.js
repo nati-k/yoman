@@ -319,6 +319,37 @@ test('shows ten gardens before folding the rest, and links to garden management'
   await expect(page.locator('#gardens-sheet')).toBeVisible();
 });
 
+test('brings the report text back into view when the keyboard shrinks the screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 420 });
+  await openJournal(page, makeMockGoogle({ extraGardens: 10 }));
+  await page.locator('#garden-chips [data-garden-more]').click();
+  await page.locator('#entry-text').evaluate(element => element.focus({ preventScroll: true }));
+  const state = () => page.evaluate(() => {
+    const main = document.querySelector('main').getBoundingClientRect();
+    const field = document.getElementById('entry-text').getBoundingClientRect();
+    const bar = document.querySelector('.save-bar').getBoundingClientRect();
+    return { top: field.top, bottom: field.bottom, mainTop: main.top, saveBarTop: bar.top };
+  });
+  await page.evaluate(() => {
+    const main = document.querySelector('main');
+    const spacer = document.createElement('div');
+    spacer.style.height = '600px';
+    main.append(spacer);
+    const field = document.getElementById('entry-text').getBoundingClientRect();
+    const bar = document.querySelector('.save-bar').getBoundingClientRect();
+    main.scrollTop -= bar.top - field.bottom + 40;
+  });
+  const hiddenField = await state();
+  expect(hiddenField.bottom).toBeGreaterThan(hiddenField.saveBarTop);
+  await page.evaluate(() => {
+    visualViewport.dispatchEvent(new Event('resize'));
+  });
+  await expect.poll(async () => {
+    const bounds = await state();
+    return bounds.top >= bounds.mainTop && bounds.bottom <= bounds.saveBarTop;
+  }, { timeout: 3000 }).toBe(true);
+});
+
 test('shows that a report is being saved and ignores a second tap meanwhile', async ({ page }) => {
   const mock = makeMockGoogle();
   await openJournal(page, mock);

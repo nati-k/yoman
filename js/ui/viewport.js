@@ -14,8 +14,33 @@ export function initViewport() {
         root.style.setProperty('--app-top', `${Math.round(viewport.offsetTop)}px`);
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(sync); };
-    viewport.addEventListener('resize', schedule);
+    viewport.addEventListener('resize', () => { schedule(); revealSoon(); });
     viewport.addEventListener('scroll', schedule);
     window.addEventListener('orientationchange', schedule);
     sync();
 }
+
+const EDITABLE = 'textarea, input[type="text"], input[type="search"], input:not([type])';
+let revealTimer = 0;
+
+// iPhone can leave a focused field above the visible area or under the sticky save bar after the keyboard
+// shrinks the shell. Once the size settles, scroll the field into the remaining visible area.
+export function revealFocusedField() {
+    const field = document.activeElement;
+    const main = field?.closest?.('main');
+    if (!main || !field.matches(EDITABLE)) return;
+    const area = main.getBoundingClientRect();
+    const saveBar = main.querySelector('.save-bar:not([hidden])');
+    const bottom = Math.min(area.bottom, saveBar?.getBoundingClientRect().top ?? area.bottom) - 12;
+    const box = field.getBoundingClientRect();
+    if (box.top < area.top + 12 || box.bottom > bottom) {
+        main.scrollTop += box.top - area.top - 12;
+    }
+}
+
+function revealSoon() {
+    clearTimeout(revealTimer);
+    revealTimer = setTimeout(() => requestAnimationFrame(revealFocusedField), 250);
+}
+
+document.addEventListener('focusin', event => { if (event.target.matches?.(EDITABLE)) revealSoon(); });
