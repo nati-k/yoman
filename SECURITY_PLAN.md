@@ -43,7 +43,7 @@ Currently no documents appear in Firestore. Check:
    - **Authorized redirect URIs** (used by the iPhone home-screen app, and when a browser blocks the popup):
      `https://fieldactivitylog.com/`, `https://fieldactivitylog.com/admin.html`, `http://localhost:4174/`, and `http://127.0.0.1:4173/`.
 4. **APIs & Services → Library**: enable **Google Sheets API** and **Google Drive API** in project `field-activity-c17e6`. The new client calls them from this project.
-5. **OAuth consent screen** of `field-activity-c17e6`: publishing status is **In production**. The app requests only non-sensitive scopes, so data-access verification is not required. Branding verification is still pending; the English sign-in page displays the configured app name, and Search Console reported the domain as auto-verified. Google requires waiting 24 hours after domain verification before resubmitting branding.
+5. **OAuth consent screen** of `field-activity-c17e6`: publishing status is **In production** and Google reports that branding is verified and shown to users. The app requests only non-sensitive scopes, so data-access verification is not required.
 6. Open the site, sign in, and check the browser console for `Management backend unavailable`. Report any error.
 7. Confirm a user appears in **Authentication → Users** and a document appears in **Firestore → users**.
 
