@@ -147,7 +147,14 @@ function findMatches(range, keywords) {
         if (!matchesKeywords(`${absence.type} ${absence.note}`.toLocaleLowerCase('he'))) return;
         matches.push({ absence, date: absence.from, rowNumber: absence.rowNumber });
     });
-    return matches.sort((first, second) => second.date.localeCompare(first.date) || second.rowNumber - first.rowNumber);
+    return matches.sort((first, second) => {
+        const dateOrder = second.date.localeCompare(first.date);
+        if (dateOrder) return dateOrder;
+        const firstTime = first.entry?.timestamp;
+        const secondTime = second.entry?.timestamp;
+        if (firstTime && secondTime && firstTime !== secondTime) return secondTime.localeCompare(firstTime);
+        return second.rowNumber - first.rowNumber;
+    });
 }
 
 function renderList() {
@@ -200,13 +207,8 @@ function entryCard(entry, showGarden) {
                     <input type="checkbox" data-reported-toggle data-id="${id}" ${entry.reported ? 'checked' : ''}>
                     <span class="when-off">${icon('square')}${say('markReported')}</span><span class="when-on">${icon('check')}דווח</span>
                 </label>
-                <div class="card-menu">
-                    <button class="icon-btn" type="button" data-menu-toggle aria-haspopup="true" aria-expanded="false" aria-label="פעולות">${icon('ellipsis-vertical')}</button>
-                    <div class="menu-pop">
-                        <button type="button" data-action="entry-edit" data-id="${id}">עריכה</button>
-                        <button type="button" class="is-danger" data-action="entry-delete" data-id="${id}">מחיקה</button>
-                    </div>
-                </div>
+                <button class="bt" type="button" data-action="entry-edit" data-id="${id}">${icon('pencil')} עריכה</button>
+                <button class="bt bt-todo" type="button" data-action="entry-delete" data-id="${id}">${icon('trash-2')} מחיקה</button>
             </div>
         </div>
         <div class="entry-text">${escapeHtml(entry.text)}</div>
@@ -223,13 +225,8 @@ function absenceCard(absence) {
                 <span class="entry-date">${escapeHtml(formatDateRange(absence.from, absence.to))}</span>
             </div>
             <div class="entry-actions">
-                <div class="card-menu">
-                    <button class="icon-btn" type="button" data-menu-toggle aria-haspopup="true" aria-expanded="false" aria-label="פעולות להיעדרות">${icon('ellipsis-vertical')}</button>
-                    <div class="menu-pop">
-                        <button type="button" data-action="absence-edit" data-id="${id}">עריכה</button>
-                        <button type="button" class="is-danger" data-action="absence-delete" data-id="${id}">מחיקה</button>
-                    </div>
-                </div>
+                <button class="bt" type="button" data-action="absence-edit" data-id="${id}">${icon('pencil')} עריכה</button>
+                <button class="bt bt-todo" type="button" data-action="absence-delete" data-id="${id}">${icon('trash-2')} מחיקה</button>
             </div>
         </div>
         ${absence.note ? `<div class="entry-text">${escapeHtml(absence.note)}</div>` : ''}

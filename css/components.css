@@ -66,9 +66,9 @@ main { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -
 .field select:focus, .field input:focus { border-color: var(--pen); box-shadow: var(--focus-ring); }
 textarea { width: 100%; min-height: 150px; border: 0; padding: 0; font-family: "Heebo", system-ui, sans-serif; font-size: 1rem; line-height: 28px; resize: vertical; background: repeating-linear-gradient(transparent 0 27px, rgba(47, 75, 134, .16) 27px 28px); background-attachment: local; color: var(--text); outline: none; }
 
-/* Buttons: primary is a green marker block; every other control is an inked outline with a tactile lower edge. */
-.btn { background: var(--primary); color: #fffdf8; border: none; padding: 13px 22px; border-radius: 9px 13px 10px 14px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 1rem; min-height: 48px; box-shadow: 0 3px 0 var(--primary-dark); }
-.btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--primary-dark); }
+/* Primary actions use ink, with outlined secondary actions and a tactile lower edge. */
+.btn { background: var(--ink); color: var(--on-ink); border: none; padding: 13px 22px; border-radius: 9px 13px 10px 14px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 1rem; min-height: 48px; box-shadow: 0 3px 0 var(--ink); }
+.btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
 button:disabled { cursor: wait; opacity: .55; }
 .btn-secondary, .bt { background: var(--surface); color: var(--ink); border: 1.5px solid var(--ink); padding: 6px 13px; border-radius: 7px 10px 8px 11px; font-size: .86rem; font-weight: 600; cursor: pointer; min-height: 44px; box-shadow: 0 2px 0 var(--ink); display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .btn-secondary:active, .bt:active, .icon-btn:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--ink); }

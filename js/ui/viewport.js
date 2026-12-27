@@ -6,17 +6,29 @@ export function initViewport() {
     const root = document.documentElement;
     if (!viewport) return;
     let frame = 0;
+    let resumeTimer = 0;
     const sync = () => {
         frame = 0;
         // Pinch-zoomed pages report a smaller viewport; the shell should not shrink with them.
         if (viewport.scale > 1.01) return;
-        root.style.setProperty('--app-height', `${Math.round(viewport.height)}px`);
-        root.style.setProperty('--app-top', `${Math.round(viewport.offsetTop)}px`);
+        const standalone = navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+        const editing = document.activeElement?.matches?.('textarea, input:not([type="checkbox"]):not([type="radio"]), [contenteditable="true"]');
+        const useWindow = standalone && !editing && window.innerHeight > viewport.height;
+        root.style.setProperty('--app-height', `${Math.round(useWindow ? window.innerHeight : viewport.height)}px`);
+        root.style.setProperty('--app-top', `${Math.round(useWindow ? 0 : viewport.offsetTop)}px`);
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(sync); };
+    const resume = () => {
+        schedule();
+        clearTimeout(resumeTimer);
+        resumeTimer = setTimeout(schedule, 300);
+    };
     viewport.addEventListener('resize', () => { schedule(); revealSoon(); });
     viewport.addEventListener('scroll', schedule);
-    window.addEventListener('orientationchange', schedule);
+    window.addEventListener('orientationchange', resume);
+    window.addEventListener('pageshow', resume);
+    window.addEventListener('focus', resume);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') resume(); });
     sync();
 }
 

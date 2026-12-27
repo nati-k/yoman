@@ -78,6 +78,18 @@ function dayRow(doc, template, day) {
     const cells = dayCells(day);
     // Cells are stored left to right: notes | garden | exit | entry | date.
     const [notes, garden, exit, entry, date] = children(row, 'tc');
+    [exit, entry].forEach(cell => {
+        const cellProperties = children(cell, 'tcPr')[0];
+        let verticalAlignment = children(cellProperties, 'vAlign')[0];
+        if (!verticalAlignment) {
+            verticalAlignment = element(doc, 'vAlign');
+            cellProperties.append(verticalAlignment);
+        }
+        verticalAlignment.setAttributeNS(W, 'w:val', 'center');
+        const properties = children(children(cell, 'p')[0], 'pPr')[0];
+        children(properties, 'spacing').forEach(node => node.remove());
+        children(properties, 'ind').forEach(node => node.remove());
+    });
     [[notes, cells.notes], [garden, cells.garden], [exit, cells.exit], [entry, cells.entry], [date, cells.date]]
         .forEach(([cell, text]) => setCellText(doc, cell, text));
     return row;
@@ -119,6 +131,15 @@ export async function attendanceDocx({ key, name, days }) {
     const nameIndent = nameParagraph.getElementsByTagNameNS(W, 'ind')[0];
     if (!nameIndent) throw new Error('תבנית דוח הנוכחות אינה תקינה.');
     nameIndent.setAttributeNS(W, 'w:left', '0');
+    nameIndent.setAttributeNS(W, 'w:right', '0');
+    const nameProperties = children(nameParagraph, 'pPr')[0];
+    let alignment = children(nameProperties, 'jc')[0];
+    if (!alignment) {
+        alignment = element(doc, 'jc');
+        const afterAlignment = [...nameProperties.childNodes].find(node => ['textDirection', 'textAlignment', 'textboxTightWrap', 'outlineLvl', 'divId', 'cnfStyle', 'rPr', 'sectPr', 'pPrChange'].includes(node.localName)) || null;
+        nameProperties.insertBefore(alignment, afterAlignment);
+    }
+    alignment.setAttributeNS(W, 'w:val', 'center');
     setParagraphEnd(nameParagraph, ` ${name}`);
     setParagraphEnd(monthParagraph, monthTitle(key));
 

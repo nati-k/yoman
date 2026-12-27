@@ -41,12 +41,9 @@ export function renderGardensSheet() {
                     <span>נכלל בדוח הנוכחות</span>
                 </label>
             </div>
-            <div class="card-menu">
-                <button class="icon-btn" type="button" data-menu-toggle aria-haspopup="true" aria-expanded="false" aria-label="פעולות עבור ${escapeHtml(garden.name)}">${icon('ellipsis-vertical')}</button>
-                <div class="menu-pop">
-                    <button type="button" data-action="garden-rename" data-id="${garden.id}">שינוי שם</button>
-                    <button type="button" class="is-danger" data-action="garden-delete" data-id="${garden.id}">מחיקה</button>
-                </div>
+            <div class="row-actions">
+                <button class="bt" type="button" data-action="garden-rename" data-id="${garden.id}">${icon('pencil')} שינוי שם</button>
+                <button class="bt bt-todo" type="button" data-action="garden-delete" data-id="${garden.id}">${icon('trash-2')} מחיקה</button>
             </div>
         </div>`).join('');
 }

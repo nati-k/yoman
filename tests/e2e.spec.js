@@ -479,6 +479,18 @@ test('loads the journal, ignores unrelated sheets, and backfills linked row IDs'
   await expect(page.locator('#reports-results')).toContainText('דיווח קיים');
 });
 
+test('shows the latest report first within each day, including across gardens', async ({ page }) => {
+  const mock = makeMockGoogle();
+  mock.seedRow('גן א', [today(), 'דיווח קודם שנוסף אחרי הדיווח הקודם', '12:00', 'לא', 'מעטפת מקצועית', 'a2']);
+  mock.seedRow('גן ב', [today(), 'הדיווח האחרון', '18:00', 'לא', 'מעטפת מקצועית', 'b1']);
+  await openJournal(page, mock);
+
+  await page.getByRole('button', { name: 'דיווחים' }).click();
+  await page.locator('[data-range="all"]').click();
+
+  await expect(page.locator('.entry-card').first()).toContainText('הדיווח האחרון');
+});
+
 test('creates, reports, moves, edits, and deletes a report with undo support', async ({ page }) => {
   const mock = makeMockGoogle();
   await openJournal(page, mock);
@@ -496,7 +508,6 @@ test('creates, reports, moves, edits, and deletes a report with undo support', a
   await card.locator('[data-reported-toggle]').click();
   await expect(card.locator('[data-reported-toggle]')).toBeChecked();
 
-  await card.locator('[data-menu-toggle]').click();
   await card.getByRole('button', { name: 'עריכה' }).click();
   await expect(page.locator('#edit-sheet')).toBeVisible();
   await page.locator('[data-garden-chip="102"]').click();
@@ -514,13 +525,11 @@ test('creates, reports, moves, edits, and deletes a report with undo support', a
   expect(mock.getSheetRows('גן א').some(row => row[1] === 'פגישת צוות עודכנה')).toBe(false);
   expect(mock.getSheetRows(ATTENDANCE_TITLE).some(row => row[3] === 'גן ב' && row[6] === movedRow[5])).toBe(true);
 
-  await card.locator('[data-menu-toggle]').click();
   await card.getByRole('button', { name: 'מחיקה' }).click();
   await page.getByRole('button', { name: 'בטל' }).click();
   await expect(page.locator('.entry-card').filter({ hasText: 'פגישת צוות עודכנה' })).toBeVisible();
 
   card = page.locator('.entry-card').filter({ hasText: 'פגישת צוות עודכנה' });
-  await card.locator('[data-menu-toggle]').click();
   await card.getByRole('button', { name: 'מחיקה' }).click();
   await expect(page.locator('.entry-card').filter({ hasText: 'פגישת צוות עודכנה' })).toHaveCount(0);
   await expect.poll(() => mock.getSheetRows('גן ב').some(row => row[1] === 'פגישת צוות עודכנה'), { timeout: 8_000 }).toBe(false);
@@ -543,7 +552,6 @@ test('creates, edits, and deletes a vacation absence', async ({ page }) => {
   await page.locator('[data-range="all"]').click();
   let card = page.locator('.entry-card').filter({ hasText: 'חופשה משפחתית' });
   await expect(card).toBeVisible();
-  await card.locator('[data-menu-toggle]').click();
   await card.getByRole('button', { name: 'עריכה' }).click();
   await page.locator('#absence-note').fill('חופשה עודכנה');
   await page.locator('#save-btn').click();
@@ -553,7 +561,6 @@ test('creates, edits, and deletes a vacation absence', async ({ page }) => {
   await page.getByRole('button', { name: 'דיווחים' }).click();
   await page.locator('[data-range="all"]').click();
   card = page.locator('.entry-card').filter({ hasText: 'חופשה עודכנה' });
-  await card.locator('[data-menu-toggle]').click();
   await card.getByRole('button', { name: 'מחיקה' }).click();
   await page.getByRole('button', { name: 'בטל' }).click();
   await expect(page.locator('.entry-card').filter({ hasText: 'חופשה עודכנה' })).toBeVisible();
@@ -573,7 +580,6 @@ test('adds, renames, and deletes gardens while keeping attendance linked', async
   expect(mock.getSheetRows('גן חדש')[0]).toEqual(GARDEN_HEADERS);
 
   const gardenA = page.locator('#gardens-manage-list .manage-row').filter({ hasText: 'גן א' });
-  await gardenA.locator('[data-menu-toggle]').click();
   await gardenA.getByRole('button', { name: 'שינוי שם' }).click();
   await page.locator('#dialog-input').fill('גן א עודכן');
   await page.locator('#dialog-confirm').click();
@@ -581,12 +587,62 @@ test('adds, renames, and deletes gardens while keeping attendance linked', async
   expect(mock.getSheetRows(ATTENDANCE_TITLE)[1][3]).toBe('גן א עודכן');
 
   const renamedGarden = page.locator('#gardens-manage-list .manage-row').filter({ hasText: 'גן א עודכן' });
-  await renamedGarden.locator('[data-menu-toggle]').click();
   await renamedGarden.getByRole('button', { name: 'מחיקה' }).click();
   await page.getByRole('button', { name: 'מחק', exact: true }).click();
   await expect(page.locator('#gardens-manage-list')).not.toContainText('גן א עודכן');
   expect(mock.getJournalTitles()).not.toContain('גן א עודכן');
   expect(mock.getSheetRows(ATTENDANCE_TITLE)).toHaveLength(1);
+});
+
+test('exposes garden and report actions on small screens', { tag: '@cross-platform' }, async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const mock = makeMockGoogle();
+  await openJournal(page, mock);
+  await page.locator('#profile-btn').click();
+  await page.locator('#profile-sheet').getByRole('button', { name: 'ניהול גנים' }).click();
+  const row = page.locator('#gardens-manage-list .manage-row').filter({ hasText: 'גן א' });
+  const included = row.getByRole('checkbox', { name: 'נכלל בדוח הנוכחות' });
+  await expect(included).toBeChecked();
+  await expect(row.getByRole('button', { name: 'שינוי שם' })).toBeVisible();
+  await expect(row.getByRole('button', { name: 'מחיקה' })).toBeVisible();
+  await expect(row.locator('[data-menu-toggle]')).toHaveCount(0);
+  await expect(page.locator('[data-action="add-garden"]')).toHaveCSS('background-color', 'rgb(42, 40, 35)');
+  await included.click();
+  await expect.poll(() => mock.getSheetRows('גן א')[0][6]).toBe('לא בדוח נוכחות');
+  await expect(included).not.toBeChecked();
+  await row.getByRole('button', { name: 'שינוי שם' }).click();
+  await expect(page.locator('#dialog')).toBeVisible();
+  await page.locator('#dialog-cancel').click();
+  await page.locator('[data-action="close-gardens"]').click();
+  await page.getByRole('button', { name: 'דיווחים' }).click();
+  await page.locator('[data-range="all"]').click();
+  const card = page.locator('.entry-card').filter({ hasText: 'דיווח קיים' });
+  await expect(card.getByRole('button', { name: 'עריכה' })).toBeVisible();
+  await expect(card.getByRole('button', { name: 'מחיקה' })).toBeVisible();
+  await expect(card.locator('[data-menu-toggle]')).toHaveCount(0);
+  await expect(card.locator('[data-reported-toggle]')).not.toBeChecked();
+  const actionBoxes = [];
+  for (const selector of ['[data-reported-toggle]', '[data-action="entry-edit"]', '[data-action="entry-delete"]']) {
+    const box = await card.locator(selector).boundingBox();
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(320);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    actionBoxes.push(box);
+  }
+  expect(Math.abs(actionBoxes[0].y - actionBoxes[1].y)).toBeLessThan(3);
+  expect(Math.abs(actionBoxes[1].y - actionBoxes[2].y)).toBeLessThan(3);
+  await card.getByRole('button', { name: 'עריכה' }).click();
+  await expect(page.locator('#edit-sheet')).toBeVisible();
+});
+
+test('opens the Gantt at the top even late in the day', { tag: '@cross-platform' }, async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 10, 8, 19, 0));
+  await openJournal(page, makeMockGoogle());
+  await page.getByRole('button', { name: 'גאנט למדריכה' }).click();
+  await expect(page.locator('#gantt-status')).toContainText('שבוע חדש');
+  await expect(page.locator('#gantt-board .gantt-now')).toHaveCount(1);
+  await expect.poll(() => page.locator('main').evaluate(element => element.scrollTop)).toBe(0);
+  await expect(page.locator('#gantt-add')).toBeInViewport();
 });
 
 test('creates a Gantt activity, saves it to Drive, and reloads the saved week', async ({ page }) => {
@@ -714,6 +770,36 @@ test('builds the monthly attendance report with hours and downloads it as Word',
   await expect(page.locator('#gardens-manage-list .manage-row').filter({ hasText: 'גן א' }).getByRole('checkbox')).toBeChecked();
 });
 
+test('restores the home-screen viewport after returning without losing a draft', { tag: '@cross-platform' }, async ({ page }, testInfo) => {
+  if (!testInfo.project.metadata.homeScreen) {
+    await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
+  }
+  await page.addInitScript(() => {
+    window.__viewportHeight = null;
+    const original = Object.getOwnPropertyDescriptor(VisualViewport.prototype, 'height').get;
+    Object.defineProperty(visualViewport, 'height', {
+      get() { return window.__viewportHeight ?? original.call(this); }
+    });
+  });
+  await openJournal(page, makeMockGoogle());
+  await page.locator('#entry-text').fill('טיוטה שלא נשמרה');
+  await page.locator('#entry-text').focus();
+  await page.evaluate(() => {
+    window.__viewportHeight = Math.round(window.innerHeight / 2);
+    visualViewport.dispatchEvent(new Event('resize'));
+  });
+  await expect.poll(() => page.evaluate(() => document.getElementById('app-screen').getBoundingClientRect().height))
+    .toBe(await page.evaluate(() => Math.round(window.innerHeight / 2)));
+  await page.locator('#entry-text').blur();
+  await page.evaluate(() => window.dispatchEvent(new Event('pageshow')));
+  await expect.poll(() => page.evaluate(() => document.getElementById('app-screen').getBoundingClientRect().height))
+    .toBe(await page.evaluate(() => window.innerHeight));
+  await expect(page.locator('#entry-text')).toHaveValue('טיוטה שלא נשמרה');
+  await expect(page.locator('.app-nav')).toBeVisible();
+  const nav = await page.locator('.app-nav').boundingBox();
+  expect(Math.round(nav.y + nav.height)).toBe(await page.evaluate(() => window.innerHeight));
+});
+
 test('updates attendance hours for a reported day', { tag: '@cross-platform' }, async ({ page }, testInfo) => {
   const date = new Date();
   date.setDate(1);
@@ -740,27 +826,43 @@ test('updates attendance hours for a reported day', { tag: '@cross-platform' }, 
   expect(mock.getSheetRows('שעות נוכחות')).toContainEqual([day, '09:00', '15:00']);
 });
 
-test('gives the Word name line room without moving its logos', async ({ page }) => {
+test('centers the Word name and aligns both time columns on each page', async ({ page }) => {
   await page.route('https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js', route => route.fulfill({
     path: 'node_modules/jszip/dist/jszip.min.js', contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }
   }));
   await page.goto(`${BASE_URL}/index.html`);
   const layout = await page.evaluate(async () => {
     const { attendanceDocx } = await import('/js/attendance/docx.js');
-    const blob = await attendanceDocx({ key: '2026-11', name: 'ישראל ישראלי', days: [] });
+    const { buildMonth } = await import('/js/attendance/model.js');
+    const days = buildMonth('2026-11', { entries: [], absences: [], hours: [], gardenName: () => '' });
+    const blob = await attendanceDocx({ key: '2026-11', name: 'ישראל ישראלי', days });
     const zip = await window.JSZip.loadAsync(await blob.arrayBuffer());
     const xml = new DOMParser().parseFromString(await zip.file('word/document.xml').async('string'), 'application/xml');
     const ns = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
     const paragraph = [...xml.getElementsByTagNameNS(ns, 'p')].find(p => p.textContent.includes('שם מלא'));
     const indent = paragraph.getElementsByTagNameNS(ns, 'ind')[0];
+    const tables = [...xml.getElementsByTagNameNS(ns, 'tbl')];
+    const timeCells = tables.flatMap((table, tableIndex) => {
+      const rows = [...table.children].filter(node => node.localName === 'tr').slice(tableIndex === 0 ? 1 : 0);
+      return rows.flatMap(row => [...row.children].filter(node => node.localName === 'tc').slice(2, 4));
+    });
     return {
       text: [...paragraph.getElementsByTagNameNS(ns, 't')].map(node => node.textContent).join(''),
       left: indent.getAttributeNS(ns, 'left'),
       right: indent.getAttributeNS(ns, 'right'),
-      logos: paragraph.getElementsByTagNameNS('http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing', 'anchor').length
+      alignment: paragraph.getElementsByTagNameNS(ns, 'jc')[0].getAttributeNS(ns, 'val'),
+      logos: paragraph.getElementsByTagNameNS('http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing', 'anchor').length,
+      timeCells: timeCells.map(cell => ({
+        vertical: cell.getElementsByTagNameNS(ns, 'vAlign')[0]?.getAttributeNS(ns, 'val'),
+        spacing: cell.getElementsByTagNameNS(ns, 'spacing').length,
+        indent: cell.getElementsByTagNameNS(ns, 'ind').length
+      }))
     };
   });
-  expect(layout).toEqual({ text: 'שם מלא: ישראל ישראלי', left: '0', right: '3758', logos: 2 });
+  expect(layout).toEqual({
+    text: 'שם מלא: ישראל ישראלי', left: '0', right: '0', alignment: 'center', logos: 2,
+    timeCells: Array.from({ length: 60 }, () => ({ vertical: 'center', spacing: 0, indent: 0 }))
+  });
 });
 
 test('shows or hides vacation and sick leave in the attendance preview and Word export', async ({ page }) => {
@@ -783,33 +885,36 @@ test('shows or hides vacation and sick leave in the attendance preview and Word 
   const sick = page.locator('.att-day[data-date="2026-11-11"]');
   const other = page.locator('.att-day[data-date="2026-11-12"]');
   const toggle = page.getByRole('checkbox', { name: 'הצגת חופשה ומחלה בדוח ובקובץ Word' });
-  await expect(toggle).toBeChecked();
-  await expect(vacation).toContainText('חופשה');
-  await expect(sick).toContainText('מחלה');
+  await expect(toggle).not.toBeChecked();
+  await expect(vacation).not.toContainText('חופשה');
+  await expect(sick).not.toContainText('מחלה');
   await expect(vacation.locator('.att-hours')).toContainText('הוספת שעות');
 
   const downloadText = async () => {
+    await expect(page.locator('#att-download')).toBeEnabled();
     const pending = page.waitForEvent('download');
     await page.locator('#att-download').click();
     const { default: JSZip } = await import('jszip');
     const zip = await JSZip.loadAsync(await fs.readFile(await (await pending).path()));
     return (await zip.file('word/document.xml').async('string')).replace(/<[^>]+>/g, '');
   };
-  const shown = await downloadText();
-  expect(shown).toContain('חופשה');
-  expect(shown).toContain('מחלה');
-  await toggle.uncheck();
-  await expect(vacation).not.toContainText('חופשה');
-  await expect(sick).not.toContainText('מחלה');
-  await expect(sick).not.toContainText('אין דיווח');
-  await expect(vacation).toContainText('הדרכת צוות');
-  await expect(vacation.locator('.att-hours')).toContainText('הוספת שעות');
-  await expect(other).toContainText('אחר');
   const hidden = await downloadText();
   expect(hidden).not.toContain('חופשה');
   expect(hidden).not.toContain('מחלה');
   expect(hidden).toContain('הדרכת צוות');
   expect(hidden).toContain('אחר');
+  await toggle.check();
+  await expect(vacation).toContainText('חופשה');
+  await expect(sick).toContainText('מחלה');
+  const shown = await downloadText();
+  expect(shown).toContain('חופשה');
+  expect(shown).toContain('מחלה');
+  await toggle.uncheck();
+  await expect(sick).not.toContainText('אין דיווח');
+  await expect(vacation).toContainText('הדרכת צוות');
+  await expect(vacation.locator('.att-hours')).toContainText('הוספת שעות');
+  await expect(other).toContainText('אחר');
+  expect(await downloadText()).not.toContain('חופשה');
   expect(mock.getSheetRows(ABSENCES_TITLE)).toHaveLength(4);
   await toggle.check();
   await expect(sick).toContainText('מחלה');
