@@ -859,15 +859,91 @@ test.describe('home-screen app sign-in', () => {
     expect(params.get('state')).toBeTruthy();
   });
 
+  test('reconnects an expired home-screen session on launch', async ({ page }) => {
+    await page.addInitScript(clientId => {
+      Object.defineProperty(navigator, 'standalone', { value: true });
+      localStorage.setItem('yoman_access_token', 'expired-token');
+      localStorage.setItem('yoman_token_expiry', String(Date.now() - 1000));
+      localStorage.setItem('yoman_token_client_id', clientId);
+    }, CLIENT_ID);
+    await signedOutMock(page, makeMockGoogle());
+    const request = page.waitForRequest(req => req.url().startsWith('https://accounts.google.com/o/oauth2/v2/auth'));
+    await page.goto(`${BASE_URL}/index.html`).catch(() => {});
+    expect(new URL((await request).url()).searchParams.get('state')).toBeTruthy();
+  });
+
+  test('reconnects when Google rejects a token during launch', async ({ page }) => {
+    await page.addInitScript(clientId => {
+      Object.defineProperty(navigator, 'standalone', { value: true });
+      localStorage.setItem('yoman_access_token', 'revoked-token');
+      localStorage.setItem('yoman_token_expiry', String(Date.now() + 3600000));
+      localStorage.setItem('yoman_token_client_id', clientId);
+    }, CLIENT_ID);
+    await signedOutMock(page, makeMockGoogle());
+    await page.route('https://www.googleapis.com/drive/v3/files**', route => route.fulfill({ status: 401 }));
+    const request = page.waitForRequest(req => req.url().startsWith('https://accounts.google.com/o/oauth2/v2/auth'));
+    await page.goto(`${BASE_URL}/index.html`);
+    expect(new URL((await request).url()).searchParams.get('state')).toBeTruthy();
+  });
+
+  test('does not retry automatically after a cancelled redirect', async ({ page }) => {
+    await page.addInitScript(clientId => {
+      Object.defineProperty(navigator, 'standalone', { value: true });
+      localStorage.setItem('yoman_access_token', 'expired-token');
+      localStorage.setItem('yoman_token_expiry', String(Date.now() - 1000));
+      localStorage.setItem('yoman_token_client_id', clientId);
+      localStorage.setItem('yoman_oauth_state', 'state-1');
+      sessionStorage.setItem('yoman_auto_reconnect_attempted', '1');
+    }, CLIENT_ID);
+    await signedOutMock(page, makeMockGoogle());
+    await page.goto(`${BASE_URL}/index.html#error=access_denied&state=state-1`);
+    await expect(page.locator('#auth-screen')).toBeVisible();
+    await expect(page.locator('body')).toContainText('ההתחברות בוטלה.');
+    expect(await page.evaluate(() => location.hash)).toBe('');
+  });
+
+  test('does not loop when Google rejects a token returned by automatic reconnect', async ({ page }) => {
+    await page.addInitScript(clientId => {
+      Object.defineProperty(navigator, 'standalone', { value: true });
+      localStorage.setItem('yoman_token_client_id', clientId);
+      localStorage.setItem('yoman_oauth_state', 'state-1');
+      sessionStorage.setItem('yoman_auto_reconnect_attempted', '1');
+    }, CLIENT_ID);
+    await signedOutMock(page, makeMockGoogle());
+    await page.route('https://www.googleapis.com/drive/v3/files**', route => route.fulfill({ status: 401 }));
+    await page.goto(`${BASE_URL}/index.html#access_token=invalid-token&expires_in=3600&state=state-1`);
+    await expect(page.locator('#auth-screen')).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem('yoman_access_token'))).toBeNull();
+    expect(page.url()).toBe(`${BASE_URL}/index.html`);
+  });
+
+  test('shows the reconnect prompt on return before saving and preserves the form', async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
+    await openJournal(page, makeMockGoogle());
+    await page.locator('#entry-text').fill('טיוטה שטרם נשמרה');
+    await page.evaluate(() => {
+      const now = Date.now();
+      Date.now = () => now + 2 * 60 * 60 * 1000;
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await expect(page.locator('#reconnect-banner')).toBeVisible();
+    await expect(page.locator('#entry-text')).toHaveValue('טיוטה שטרם נשמרה');
+  });
+
   test('opens the journal with the token Google returns, and clears it from the address bar', async ({ page }) => {
     await page.addInitScript(() => {
-      if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('yoman_oauth_state', 'state-1'); }
+      if (!sessionStorage.getItem('seeded')) {
+        sessionStorage.setItem('seeded', '1');
+        sessionStorage.setItem('yoman_auto_reconnect_attempted', '1');
+        localStorage.setItem('yoman_oauth_state', 'state-1');
+      }
     });
     await signedOutMock(page, makeMockGoogle());
     await page.goto(`${BASE_URL}/index.html#access_token=redirect-token&token_type=Bearer&expires_in=3600&state=state-1`);
     await expect(page.locator('#app-screen')).toBeVisible();
     expect(await page.evaluate(() => localStorage.getItem('yoman_access_token'))).toBe('redirect-token');
     expect(await page.evaluate(() => location.hash)).toBe('');
+    expect(await page.evaluate(() => sessionStorage.getItem('yoman_auto_reconnect_attempted'))).toBeNull();
   });
 
   test('ignores a fragment that did not come from our own sign-in request', async ({ page }) => {

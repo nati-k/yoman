@@ -1,4 +1,4 @@
-import { AuthExpiredError, clearToken, hasValidToken, onAuthExpired, requestToken, takeRedirectError, usesRedirectLogin } from './google/auth.js';
+import { AuthExpiredError, clearToken, getAccessToken, hasValidToken, onAuthExpired, requestToken, takeRedirectError, usesRedirectLogin } from './google/auth.js';
 import { pickSpreadsheet } from './google/picker.js';
 import { setSpreadsheetId } from './google/sheets.js';
 import { onStoreChange, openJournal, resetStore, store } from './data/repository.js';
@@ -24,6 +24,7 @@ import * as gantt from './gantt/index.js';
 // A user blocked by an admin sees only a "no access" screen. Remembered per account so it holds on the
 // next launch even before the management backend answers.
 let blocked = false;
+const AUTO_RECONNECT_KEY = 'yoman_auto_reconnect_attempted';
 
 function showScreen(name) {
     ['auth', 'loading', 'app', 'blocked'].forEach(screen => { $(`${screen}-screen`).hidden = screen !== name; });
@@ -42,6 +43,7 @@ function setBlocked(value) {
 }
 
 async function loadApp() {
+    $('loading-text').textContent = 'טוען את היומן...';
     showScreen('loading');
     blocked = cachedAccount(getProfile().email)?.blocked === true;
     try {
@@ -58,6 +60,8 @@ async function loadApp() {
             }
         });
         if (!opened) { await logout(); return; }
+        if (!hasValidToken()) throw new AuthExpiredError();
+        sessionStorage.removeItem(AUTO_RECONNECT_KEY);
         $('reconnect-banner').hidden = true;
         showScreen(blocked ? 'blocked' : 'app');
         track(blocked ? 'blocked_open' : 'app_open', { view: getCurrentView() });
@@ -65,7 +69,13 @@ async function loadApp() {
     } catch (error) {
         console.error(error);
         showScreen('auth');
-        if (error instanceof AuthExpiredError) return;
+        if (error instanceof AuthExpiredError) {
+            if (usesRedirectLogin() && !sessionStorage.getItem(AUTO_RECONNECT_KEY)) {
+                sessionStorage.setItem(AUTO_RECONNECT_KEY, '1');
+                login();
+            } else showToast(error.message, true);
+            return;
+        }
         if (error.message?.includes('Failed to fetch')) showToast('שגיאת תקשורת. ייתכן שחוסמי פרסומות חוסמים את הגישה ל-Google', true);
         else showToast(`שגיאה מול Google: ${error.message}`, true);
     }
@@ -76,6 +86,7 @@ async function login() {
     try {
         await requestToken();
     } catch (error) {
+        showScreen('auth');
         showToast(`שגיאת התחברות: ${error.message}`, true);
         return;
     }
@@ -110,6 +121,7 @@ async function logout() {
     resetReports();
     resetStore();
     clearToken();
+    sessionStorage.removeItem(AUTO_RECONNECT_KEY);
     setSpreadsheetId(null);
     $('reconnect-banner').hidden = true;
     setView('capture');
@@ -153,13 +165,21 @@ function boot() {
     onAuthExpired(() => {
         if (!$('app-screen').hidden) $('reconnect-banner').hidden = false;
     });
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && !$('app-screen').hidden && !hasValidToken()) {
+            $('reconnect-banner').hidden = false;
+        }
+    });
     registerActions({ login, logout, reconnect });
     initManagement();
     onAccountChange(account => { if (account) setBlocked(account.blocked); });
 
-    if (hasValidToken()) loadApp();
-    else showScreen('auth');
     const redirectError = takeRedirectError();
+    if (hasValidToken()) loadApp();
+    else if (!redirectError && getAccessToken() && usesRedirectLogin() && !sessionStorage.getItem(AUTO_RECONNECT_KEY)) {
+        sessionStorage.setItem(AUTO_RECONNECT_KEY, '1');
+        login();
+    } else showScreen('auth');
     if (redirectError) showToast(redirectError, true);
     registerServiceWorker();
 }
