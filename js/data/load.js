@@ -1,6 +1,6 @@
-import { ABSENCES_SHEET, ABSENCE_HEADERS, ATTENDANCE_HEADERS, ATTENDANCE_SHEET, DEFAULT_GARDENS, GARDEN_HEADERS, SPREADSHEET_TITLE, SYSTEM_SHEETS } from '../config.js';
+import { ABSENCES_SHEET, ABSENCE_HEADERS, ATTENDANCE_HEADERS, ATTENDANCE_SHEET, DEFAULT_GARDENS, GARDEN_ATTENDANCE_COLUMN, GARDEN_ATTENDANCE_OFF, GARDEN_HEADERS, HOURS_SHEET, SPREADSHEET_TITLE, SYSTEM_SHEETS } from '../config.js';
 import { batchGetValues, createSpreadsheet, findSpreadsheetByTitle, getSpreadsheetId, loadSheetMeta, quoteSheet, setRowCount, setSpreadsheetId, sheetIdOf, writeChanges } from '../google/sheets.js';
-import { absenceFromRow, attendanceFromRow, createId, entryFromRow } from './schema.js';
+import { absenceFromRow, attendanceFromRow, createId, entryFromRow, hoursFromRow } from './schema.js';
 import { notifyStoreChange, store } from './store.js';
 
 // A sheet counts as a garden if it is empty or starts with the garden header (or with a date, for
@@ -56,14 +56,17 @@ export async function loadJournal() {
     const candidates = titles.filter(title => !SYSTEM_SHEETS.includes(title));
     const hasAttendance = titles.includes(ATTENDANCE_SHEET);
     const hasAbsences = titles.includes(ABSENCES_SHEET);
+    const hasHours = titles.includes(HOURS_SHEET);
     const ranges = [
-        ...candidates.map(title => `${quoteSheet(title)}!A:F`),
+        ...candidates.map(title => `${quoteSheet(title)}!A:G`),
         ...(hasAttendance ? [`${quoteSheet(ATTENDANCE_SHEET)}!A:G`] : []),
-        ...(hasAbsences ? [`${quoteSheet(ABSENCES_SHEET)}!A:E`] : [])
+        ...(hasAbsences ? [`${quoteSheet(ABSENCES_SHEET)}!A:E`] : []),
+        ...(hasHours ? [`${quoteSheet(HOURS_SHEET)}!A:C`] : [])
     ];
     const values = await batchGetValues(ranges);
     const attendanceRows = hasAttendance ? values[candidates.length] : [];
     const absenceRows = hasAbsences ? values[candidates.length + Number(hasAttendance)] : [];
+    const hoursRows = hasHours ? values[candidates.length + Number(hasAttendance) + Number(hasAbsences)] : [];
 
     const gardens = [];
     const entries = [];
@@ -72,7 +75,7 @@ export async function loadJournal() {
         const rows = values[index];
         if (!looksLikeGardenSheet(rows)) return;
         const gardenId = sheetIdOf(title);
-        gardens.push({ id: gardenId, name: title });
+        gardens.push({ id: gardenId, name: title, inAttendance: String(rows[0]?.[GARDEN_ATTENDANCE_COLUMN] ?? '').trim() !== GARDEN_ATTENDANCE_OFF });
         if (!rows.length) {
             updates.push({ sheet: title, rowNumber: 1, values: GARDEN_HEADERS });
             setRowCount(title, 1);
@@ -95,8 +98,13 @@ export async function loadJournal() {
         .map((row, rowIndex) => ({ row, rowNumber: rowIndex + 1 }))
         .filter(item => item.rowNumber > 1 && item.row.some(Boolean))
         .map(item => absenceFromRow(item.row, item.rowNumber));
+    const hours = hoursRows
+        .map((row, rowIndex) => ({ row, rowNumber: rowIndex + 1 }))
+        .filter(item => item.rowNumber > 1 && item.row[0])
+        .map(item => hoursFromRow(item.row, item.rowNumber));
     if (hasAttendance) setRowCount(ATTENDANCE_SHEET, attendanceRows.length);
     if (hasAbsences) setRowCount(ABSENCES_SHEET, absenceRows.length);
+    if (hasHours) setRowCount(HOURS_SHEET, hoursRows.length);
 
     updates.push(...assignMissingIds(gardens, entries, attendance));
     if (updates.length) {
@@ -110,7 +118,7 @@ export async function loadJournal() {
         }
     }
 
-    Object.assign(store, { gardens, entries, attendance, absences });
+    Object.assign(store, { gardens, entries, attendance, absences, hours });
     notifyStoreChange();
 }
 

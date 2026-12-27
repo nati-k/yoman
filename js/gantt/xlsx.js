@@ -1,33 +1,13 @@
+import { loadJsZip, serializeXml } from '../utils/zip.js';
 import { SLOTS_PER_DAY, dimensionsFor, sheetsFor } from './model.js';
 
 export const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-const JSZIP_URL = 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';
-const JSZIP_INTEGRITY = 'sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG';
-
-let jsZipPromise = null;
 let templateBytes = null;
-
-// JSZip is only needed to export the weekly Excel file, so it is fetched on first use.
-function loadJsZip() {
-    if (globalThis.JSZip) return Promise.resolve(globalThis.JSZip);
-    if (!jsZipPromise) {
-        jsZipPromise = new Promise((resolve, reject) => {
-            const script = document.createElement('script');
-            script.src = JSZIP_URL;
-            script.integrity = JSZIP_INTEGRITY;
-            script.crossOrigin = 'anonymous';
-            script.onload = () => (globalThis.JSZip ? resolve(globalThis.JSZip) : reject(new Error('ספריית האקסל לא נטענה.')));
-            script.onerror = () => reject(new Error('לא ניתן לטעון את ספריית האקסל. בדוק את החיבור לאינטרנט.'));
-            document.head.append(script);
-        }).catch(error => { jsZipPromise = null; throw error; });
-    }
-    return jsZipPromise;
-}
 
 export async function templateXlsx(model) {
     const JSZip = await loadJsZip();
     if (!templateBytes) {
-        templateBytes = fetch(new URL('גאנט למדריכה ריק_8220.xlsx', document.baseURI)).then(response => {
+        templateBytes = fetch(new URL('resources/גאנט למדריכה ריק_8220.xlsx', document.baseURI)).then(response => {
             if (!response.ok) throw new Error('לא ניתן לטעון את תבנית האקסל המקורית.');
             return response.arrayBuffer();
         }).catch(error => { templateBytes = null; throw error; });
@@ -47,10 +27,7 @@ export async function templateXlsx(model) {
         Object.entries(attributes).forEach(([key, value]) => node.setAttribute(key, String(value)));
         return node;
     };
-    const serialize = xml => {
-        const content = new XMLSerializer().serializeToString(xml).replace(/^<\?xml[^?]*\?>\s*/i, '');
-        return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n${content}`;
-    };
+    const serialize = serializeXml;
     const fills = styles.getElementsByTagName('fills')[0];
     const formats = styles.getElementsByTagName('cellXfs')[0];
     const originalFillCount = fills.children.length;

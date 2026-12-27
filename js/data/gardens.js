@@ -1,4 +1,4 @@
-import { ATTENDANCE_SHEET, GARDEN_HEADERS, SYSTEM_SHEETS } from '../config.js';
+import { ATTENDANCE_SHEET, GARDEN_ATTENDANCE_COLUMN, GARDEN_ATTENDANCE_OFF, GARDEN_HEADERS, SYSTEM_SHEETS } from '../config.js';
 import { batchGetValues, hasSheet, newSheetId, quoteSheet, registerSheet, removeSheetFromCache, renameSheetInCache, requestAddSheet, requestDeleteSheet, requestRenameSheet, writeChanges } from '../google/sheets.js';
 import { normalizeCell } from './schema.js';
 import { notifyStoreChange, shiftRowsAfterDelete, store } from './store.js';
@@ -20,7 +20,13 @@ export async function addGarden(name) {
     const sheetId = newSheetId();
     await writeChanges({ before: requestAddSheet(name, sheetId, GARDEN_HEADERS) });
     registerSheet(name, sheetId, 1);
-    store.gardens.push({ id: sheetId, name });
+    store.gardens.push({ id: sheetId, name, inAttendance: true });
+    notifyStoreChange();
+}
+
+export async function setGardenInAttendance(garden, inAttendance) {
+    await writeChanges({ updates: [{ sheet: garden.name, rowNumber: 1, column: GARDEN_ATTENDANCE_COLUMN, values: [inAttendance ? '' : GARDEN_ATTENDANCE_OFF] }] });
+    garden.inAttendance = inAttendance;
     notifyStoreChange();
 }
 

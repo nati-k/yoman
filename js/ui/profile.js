@@ -17,6 +17,7 @@ function readProfile() {
 export const getProfile = () => profile;
 // The name the user chose in their details wins over the Google account name.
 const shownName = () => (getAccount()?.displayName || profile.name || '').trim();
+export const fullName = shownName;
 export const firstName = () => shownName().split(/\s+/)[0] || '';
 export const onProfileChange = listener => changeListeners.add(listener);
 

@@ -8,12 +8,18 @@ export const DEFAULT_GARDENS = ['גן 1', 'גן 2', 'גן 3', 'גן 4', 'גן 5'
 
 export const ATTENDANCE_SHEET = 'דוח נוכחות';
 export const ABSENCES_SHEET = 'יומן היעדרויות';
-export const SYSTEM_SHEETS = [ATTENDANCE_SHEET, ABSENCES_SHEET];
+export const HOURS_SHEET = 'שעות נוכחות';
+export const SYSTEM_SHEETS = [ATTENDANCE_SHEET, ABSENCES_SHEET, HOURS_SHEET];
 
 // Column layouts of the sheets. The id column links a garden row to its attendance row.
 export const GARDEN_HEADERS = ['תאריך', 'תוכן העדכון', 'שעת רישום', 'דווח', 'פעילות', 'מזהה'];
+// A garden left out of the monthly attendance report carries this mark in its sheet, right after the headers.
+export const GARDEN_ATTENDANCE_COLUMN = GARDEN_HEADERS.length;
+export const GARDEN_ATTENDANCE_OFF = 'לא בדוח נוכחות';
 export const ATTENDANCE_HEADERS = ['יום', 'שעת כניסה', 'שעת יציאה', 'גן', 'נוספים - הערות', 'דווחה', 'מזהה מקור'];
 export const ABSENCE_HEADERS = ['מתאריך', 'עד תאריך', 'סוג', 'הערה', 'מזהה'];
+// The key is a month (YYYY-MM) for the month's default hours, or a day (YYYY-MM-DD) for one day's hours.
+export const HOURS_HEADERS = ['תאריך', 'שעת כניסה', 'שעת יציאה'];
 
 export const ACTIVITY_COLORS = {
     'מעטפת מקצועית': '#0f766e',

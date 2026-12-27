@@ -20,6 +20,7 @@ import { initGardensSheet, renderGardensSheet } from './views/gardens-sheet.js';
 import { getCurrentView, initNavigation, onViewShown, setView } from './views/navigation.js';
 import { commitPendingDeletion, initReports, renderReports, resetReports } from './views/reports.js';
 import * as gantt from './gantt/index.js';
+import { initAttendance, renderAttendance } from './attendance/view.js';
 
 // A user blocked by an admin sees only a "no access" screen. Remembered per account so it holds on the
 // next launch even before the management backend answers.
@@ -35,7 +36,7 @@ function setBlocked(value) {
     blocked = value;
     if (blocked) {
         track('blocked_open');
-        ['profile-sheet', 'gardens-sheet'].forEach(id => $(id)?.close());
+        ['profile-sheet', 'gardens-sheet', 'att-day-sheet'].forEach(id => $(id)?.close());
         if (!$('app-screen').hidden) showScreen('blocked');
     } else if (!$('blocked-screen').hidden) {
         showScreen('app');
@@ -131,6 +132,7 @@ async function logout() {
 function renderAll() {
     renderCapture();
     if (getCurrentView() === 'reports') renderReports();
+    if (getCurrentView() === 'attendance') renderAttendance();
     renderGardensSheet();
 }
 
@@ -156,11 +158,13 @@ function boot() {
     initCalendar();
     initReports();
     initGardensSheet();
+    initAttendance();
     gantt.setup();
 
     onStoreChange(renderAll);
     onViewShown('reports', renderReports);
     onViewShown('gantt', gantt.show);
+    onViewShown('attendance', renderAttendance);
     // An expired session keeps the user on the current screen; they reconnect with one click.
     onAuthExpired(() => {
         if (!$('app-screen').hidden) $('reconnect-banner').hidden = false;

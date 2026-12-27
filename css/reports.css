@@ -65,6 +65,8 @@
 .manage-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px dashed rgba(42, 40, 35, .3); padding: 13px 2px; min-height: 60px; }
 .garden-row-name { font-size: 1rem; font-weight: 700; color: var(--text); }
 .garden-row-count { font-size: .78rem; color: var(--muted); font-weight: 500; margin-top: 2px; }
+.garden-row-toggle { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: .86rem; cursor: pointer; }
+.garden-row-toggle input { width: 20px; height: 20px; margin: 0; accent-color: var(--pen); }
 .sheet-add-btn { width: 100%; margin-top: 14px; }
 
 /* Compact filter header */

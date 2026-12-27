@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="css/capture.css">
     <link rel="stylesheet" href="css/reports.css">
     <link rel="stylesheet" href="css/gantt.css">
+    <link rel="stylesheet" href="css/attendance.css">
     <script src="https://accounts.google.com/gsi/client" async defer></script>
     <script type="module" src="js/main.js"></script>
 </head>
@@ -166,12 +167,43 @@
             </section>
 
             <section id="view-gantt" class="view" aria-label="גאנט למדריכה"></section>
+
+            <!-- View: monthly attendance report -->
+            <section id="view-attendance" class="view" aria-label="דוח נוכחות">
+                <div class="att-toolbar">
+                    <div>
+                        <h2>דוח נוכחות</h2>
+                        <div class="muted-note" id="att-name"></div>
+                        <button class="field-link att-name-edit" id="att-name-edit" type="button" data-action="open-profile" hidden>עריכת השם בפרופיל</button>
+                        <div class="muted-note" id="att-name-unavailable" hidden>עריכת השם זמינה כשהפרופיל מחובר.</div>
+                    </div>
+                    <button id="att-download" class="btn-secondary" type="button" data-action="attendance-download"><span data-icon="download"></span>הורדה כ-Word</button>
+                </div>
+                <div class="card att-controls">
+                    <div class="calendar-head">
+                        <strong id="att-month-label"></strong>
+                        <div class="calendar-nav">
+                            <button type="button" data-action="attendance-prev" aria-label="החודש הקודם" title="החודש הקודם" data-icon="chevron-right"></button>
+                            <button type="button" data-action="attendance-next" aria-label="החודש הבא" title="החודש הבא" data-icon="chevron-left"></button>
+                        </div>
+                    </div>
+                    <div class="field-row">
+                        <label class="field"><span>שעת כניסה כללית</span><input type="time" id="att-default-entry"></label>
+                        <label class="field"><span>שעת יציאה כללית</span><input type="time" id="att-default-exit"></label>
+                    </div>
+                    <p class="muted-note">השעות הכלליות (ברירת מחדל 08:00–17:00) נכנסות לכל יום שיש בו דיווח. כדי לשנות יום מסוים, לוחצים על השעות שלו.</p>
+                    <label class="att-absence-toggle"><input type="checkbox" id="att-show-absences" checked> הצגת חופשה ומחלה בדוח ובקובץ Word</label>
+                </div>
+                <div class="muted-note att-summary" id="att-summary" aria-live="polite"></div>
+                <div class="att-days" id="att-days"></div>
+            </section>
         </main>
 
         <nav class="app-nav" aria-label="ניווט ראשי">
             <button class="nav-btn is-active" type="button" data-view="capture" aria-current="page"><span class="nav-ico" data-icon="pen-line"></span>תיעוד</button>
             <button class="nav-btn" type="button" data-view="reports"><span class="nav-ico" data-icon="clipboard-list"></span>דיווחים</button>
             <button class="nav-btn" type="button" data-view="gantt"><span class="nav-ico" data-icon="calendar-range"></span>גאנט למדריכה</button>
+            <button class="nav-btn" type="button" data-view="attendance"><span class="nav-ico" data-icon="clock"></span>נוכחות</button>
         </nav>
     </div>
 
@@ -200,6 +232,25 @@
             <button class="icon-btn" type="button" data-action="close-edit-sheet" aria-label="סגירה" data-icon="x"></button>
         </div>
         <div id="edit-sheet-body"></div>
+    </dialog>
+
+    <!-- Attendance: hours of one day -->
+    <dialog class="sheet" id="att-day-sheet" aria-labelledby="att-day-title">
+        <div class="sheet-head">
+            <h3 id="att-day-title">שעות ליום</h3>
+            <button class="icon-btn" type="button" data-action="attendance-close-day" aria-label="סגירה" data-icon="x"></button>
+        </div>
+        <form id="att-day-form" novalidate>
+            <div class="field-row">
+                <label class="field"><span>שעת כניסה</span><input type="time" name="entryTime"></label>
+                <label class="field"><span>שעת יציאה</span><input type="time" name="exitTime"></label>
+            </div>
+            <p class="muted-note" id="att-day-note"></p>
+            <div class="sheet-actions">
+                <button class="btn-secondary" type="button" id="att-day-reset" data-action="attendance-reset-day" data-busy-lock>חזרה לשעות הכלליות</button>
+                <button class="btn" type="submit" data-busy-lock>שמירה</button>
+            </div>
+        </form>
     </dialog>
 
     <!-- Profile sheet -->

@@ -1,4 +1,4 @@
-import { ATTENDANCE_SHEET, ABSENCES_SHEET } from '../config.js';
+import { ATTENDANCE_SHEET, ABSENCES_SHEET, HOURS_SHEET } from '../config.js';
 
 export const createId = prefix => `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 export const normalizeCell = value => String(value ?? '').replace(/\r\n/g, '\n').trim();
@@ -8,6 +8,7 @@ const yesNo = value => (value ? 'כן' : 'לא');
 export const GARDEN_LAST_COLUMN = 'F';
 export const ATTENDANCE_LAST_COLUMN = 'G';
 export const ABSENCE_LAST_COLUMN = 'E';
+export const HOURS_LAST_COLUMN = 'C';
 
 // Garden sheet: תאריך | תוכן העדכון | שעת רישום | דווח | פעילות | מזהה
 export const entryFromRow = (row, rowNumber, gardenId) => ({
@@ -29,6 +30,10 @@ export const absenceFromRow = (row, rowNumber) => ({
 });
 export const absenceToRow = absence => [absence.from, absence.to, absence.type, absence.note, absence.id];
 
+// Attendance hours sheet: תאריך | שעת כניסה | שעת יציאה
+export const hoursFromRow = (row, rowNumber) => ({ key: normalizeCell(row[0]), entryTime: normalizeCell(row[1]), exitTime: normalizeCell(row[2]), rowNumber });
+export const hoursToRow = hours => [hours.key, hours.entryTime, hours.exitTime];
+
 // Items whose id is not yet written to the sheet ("legacy") are matched by their content instead.
 export const entryMatcher = entry => row => (entry.legacy
     ? !normalizeCell(row[5]) && normalizeCell(row[0]) === normalizeCell(entry.date) && normalizeCell(row[1]) === normalizeCell(entry.text) && normalizeCell(row[2]) === normalizeCell(entry.timestamp)
@@ -41,5 +46,6 @@ export const attendanceMatcher = item => row => (item.legacy
 export const absenceMatcher = absence => row => normalizeCell(row[4]) === absence.id;
 
 export const attendanceTarget = item => ({ sheet: ATTENDANCE_SHEET, lastColumn: ATTENDANCE_LAST_COLUMN, rowNumber: item.rowNumber, isMatch: attendanceMatcher(item) });
+export const hoursTarget = hours => ({ sheet: HOURS_SHEET, lastColumn: HOURS_LAST_COLUMN, rowNumber: hours.rowNumber, isMatch: row => normalizeCell(row[0]) === hours.key });
 export const absenceTarget = absence => ({ sheet: ABSENCES_SHEET, lastColumn: ABSENCE_LAST_COLUMN, rowNumber: absence.rowNumber, isMatch: absenceMatcher(absence) });
 export const entryTarget = (entry, sheet) => ({ sheet, lastColumn: GARDEN_LAST_COLUMN, rowNumber: entry.rowNumber, isMatch: entryMatcher(entry) });

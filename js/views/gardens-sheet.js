@@ -1,4 +1,4 @@
-import { addGarden, deleteGarden, entriesOfGarden, renameGarden, store, validateGardenName } from '../data/repository.js';
+import { addGarden, deleteGarden, entriesOfGarden, renameGarden, setGardenInAttendance, store, validateGardenName } from '../data/repository.js';
 import { registerActions } from '../ui/actions.js';
 import { runWrite } from '../ui/busy.js';
 import { openDialog } from '../ui/dialog.js';
@@ -12,6 +12,9 @@ const findGarden = id => store.gardens.find(garden => String(garden.id) === id);
 export function initGardensSheet() {
     const sheet = $('gardens-sheet');
     sheet.addEventListener('click', event => { if (event.target === sheet) sheet.close(); });
+    $('gardens-manage-list').addEventListener('change', event => {
+        if (event.target.matches('[data-garden-attendance]')) toggleAttendance(event.target);
+    });
     registerActions({
         'manage-gardens': () => { $('profile-sheet').close(); sheet.showModal(); renderGardensSheet(); },
         'close-gardens': () => sheet.close(),
@@ -33,6 +36,10 @@ export function renderGardensSheet() {
             <div>
                 <div class="garden-row-name">${escapeHtml(garden.name)}</div>
                 <div class="garden-row-count">${countLabel(entriesOfGarden(garden.id).length)}</div>
+                <label class="garden-row-toggle">
+                    <input type="checkbox" data-garden-attendance data-id="${garden.id}"${garden.inAttendance !== false ? ' checked' : ''}>
+                    <span>נכלל בדוח הנוכחות</span>
+                </label>
             </div>
             <div class="card-menu">
                 <button class="icon-btn" type="button" data-menu-toggle aria-haspopup="true" aria-expanded="false" aria-label="פעולות עבור ${escapeHtml(garden.name)}">${icon('ellipsis-vertical')}</button>
@@ -42,6 +49,18 @@ export function renderGardensSheet() {
                 </div>
             </div>
         </div>`).join('');
+}
+
+async function toggleAttendance(input) {
+    const garden = findGarden(input.dataset.id);
+    if (!garden) return;
+    const include = input.checked;
+    await runWrite(() => setGardenInAttendance(garden, include), {
+        busyLabel: 'מעדכן...',
+        success: include ? `${garden.name} ייכלל בדוח הנוכחות` : `${garden.name} לא ייכלל בדוח הנוכחות`,
+        failure: 'העדכון נכשל'
+    });
+    input.checked = garden.inAttendance !== false;
 }
 
 async function addGardenFlow() {
