@@ -5,7 +5,8 @@ Steps that need console access (Google Cloud, Firebase, GitHub). Code changes ar
 Project references:
 - Firebase / GCP project: `field-activity-c17e6` (sender ID `932856201818`)
 - OAuth client (same project since commit 9414fcc): `932856201818-iib66ik4b7eb7c8ajn3f97tfgb6e0q24.apps.googleusercontent.com`
-- Old OAuth client (project `265026579540`), no longer used: `265026579540-ahc7t8fnaqnjj0q4pcpbg9f3fh6i8q98.apps.googleusercontent.com`
+- Google Auth Platform status (checked Dec 27, 2026): publishing status is **In production**; branding is verified and shown to users; data access verification is not required for the configured scopes.
+- Legacy Activity log project (`activity-log-508710`, project number `265026579540`): its OAuth client was deleted after confirming the app source uses the Field Activity client. Google Console reported 691 client uses in the prior 30 days. Billing was disabled and the project was shut down on Dec 27, 2026; it now appears under Resources pending deletion and is scheduled for permanent deletion after 30 days. Some resources may be deleted sooner.
 - Site: `https://fieldactivitylog.com`
 
 ## 1. Revoke the leaked GitHub token (urgent)
