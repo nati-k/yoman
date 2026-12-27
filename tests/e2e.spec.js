@@ -297,6 +297,19 @@ async function openJournal(page, mock) {
   await expect(page.locator('#app-screen')).toBeVisible();
 }
 
+test.beforeEach(async ({ page }, testInfo) => {
+  const homeScreen = testInfo.project.metadata.homeScreen;
+  if (!homeScreen) return;
+  await page.addInitScript(mode => {
+    if (mode === 'iphone') {
+      Object.defineProperty(navigator, 'standalone', { value: true });
+    } else {
+      const matchMedia = window.matchMedia.bind(window);
+      window.matchMedia = query => matchMedia(query === '(display-mode: standalone)' ? 'all' : query);
+    }
+  }, homeScreen);
+});
+
 test('keeps the save button legible while the form is incomplete and while busy', async ({ page }) => {
   await openJournal(page, makeMockGoogle());
   const button = page.locator('#save-btn');
@@ -311,7 +324,7 @@ test('keeps the save button legible while the form is incomplete and while busy'
   await expect(button).toHaveCSS('background-color', background);
 });
 
-test('gives commonly used capture controls at least 44px touch targets', async ({ page }) => {
+test('gives commonly used capture controls at least 44px touch targets', { tag: '@cross-platform' }, async ({ page }) => {
   await openJournal(page, makeMockGoogle());
   for (const selector of [
     '#profile-btn',
@@ -403,7 +416,7 @@ test('shows that a report is being saved and ignores a second tap meanwhile', as
 test.describe('touch screens', () => {
   test.use({ hasTouch: true });
 
-  test('saves on the first tap while the keyboard is open, exactly once', async ({ page }) => {
+  test('saves on the first tap while the keyboard is open, exactly once', { tag: '@cross-platform' }, async ({ page }) => {
     const mock = makeMockGoogle();
     await openJournal(page, mock);
     let writes = 0;
@@ -480,7 +493,7 @@ test('creates, reports, moves, edits, and deletes a report with undo support', a
   await page.locator('[data-range="all"]').click();
   let card = page.locator('.entry-card').filter({ hasText: 'פגישת צוות חדשה' });
   await expect(card).toBeVisible();
-  await card.locator('[data-reported-toggle]').check();
+  await card.locator('[data-reported-toggle]').click();
   await expect(card.locator('[data-reported-toggle]')).toBeChecked();
 
   await card.locator('[data-menu-toggle]').click();
@@ -699,6 +712,32 @@ test('builds the monthly attendance report with hours and downloads it as Word',
   await page.locator('#profile-sheet [data-action="manage-gardens"]').click();
   await expect(gardenB.getByRole('checkbox', { name: 'נכלל בדוח הנוכחות' })).not.toBeChecked();
   await expect(page.locator('#gardens-manage-list .manage-row').filter({ hasText: 'גן א' }).getByRole('checkbox')).toBeChecked();
+});
+
+test('updates attendance hours for a reported day', { tag: '@cross-platform' }, async ({ page }, testInfo) => {
+  const date = new Date();
+  date.setDate(1);
+  while (date.getDay() === 5 || date.getDay() === 6) date.setDate(date.getDate() + 1);
+  const day = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  const mock = makeMockGoogle();
+  mock.seedRow('גן ב', [day, 'ביקור', '10:00', 'כן', 'הדרכת צוות', 'mobile-attendance']);
+  await openJournal(page, mock);
+  expect(await page.evaluate(async () => (await import('/js/google/auth.js')).usesRedirectLogin()))
+    .toBe(Boolean(testInfo.project.metadata.homeScreen));
+  await page.getByRole('button', { name: 'נוכחות' }).click();
+  await expect(page.locator('#att-name')).toHaveText('שם: Ronit Levi');
+  const row = page.locator(`.att-day[data-date="${day}"]`);
+  await expect(row).toContainText('גן ב');
+  await expect(row).toContainText('הדרכת צוות');
+  await expect(row.locator('.att-hours')).toContainText('08:00–17:00');
+  await page.locator('#att-default-entry').fill('09:00');
+  await page.locator('#att-default-entry').dispatchEvent('change');
+  await expect(row.locator('.att-hours')).toContainText('09:00–17:00');
+  await row.locator('.att-hours').click();
+  await page.locator('#att-day-form [name="exitTime"]').fill('15:00');
+  await page.locator('#att-day-form button[type="submit"]').click();
+  await expect(row.locator('.att-hours')).toContainText('09:00–15:00');
+  expect(mock.getSheetRows('שעות נוכחות')).toContainEqual([day, '09:00', '15:00']);
 });
 
 test('gives the Word name line room without moving its logos', async ({ page }) => {
@@ -1157,6 +1196,60 @@ test.describe('home-screen app sign-in', () => {
 test.describe('mobile layout', () => {
   test.use({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true });
 
+  test('fits attendance controls and keeps every day accessible on a small screen', { tag: '@cross-platform' }, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    if (testInfo.project.name === 'desktop') {
+      await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
+    }
+    await openJournal(page, makeMockGoogle());
+    await page.addStyleTag({ content: ':root { --safe-bottom: 34px !important; }' });
+    await page.getByRole('button', { name: 'נוכחות' }).click();
+    await expect(page.locator('#att-name')).toHaveText('שם: Ronit Levi');
+    await page.evaluate(() => Promise.all(document.getAnimations().map(animation => animation.finished)));
+    await expect(page.locator('#att-days .att-day')).toHaveCount(new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate());
+    const main = page.locator('main');
+    const first = page.locator('#att-days .att-day').first();
+    const last = page.locator('#att-days .att-day').last();
+    const layout = await page.evaluate(() => {
+      const rect = selector => {
+        const box = document.querySelector(selector).getBoundingClientRect();
+        return { left: box.left, right: box.right, top: box.top, bottom: box.bottom, width: box.width };
+      };
+      const main = document.querySelector('main');
+      return {
+        main: rect('main'), first: rect('#att-days .att-day'), entry: rect('#att-default-entry'),
+        exit: rect('#att-default-exit'), scrollWidth: main.scrollWidth, clientWidth: main.clientWidth
+      };
+    });
+
+    expect(layout.scrollWidth).toBe(layout.clientWidth);
+    expect(layout.first.top).toBeGreaterThanOrEqual(layout.main.top);
+    expect(layout.first.bottom).toBeLessThanOrEqual(layout.main.bottom - 6);
+    expect(layout.entry.top).toBeCloseTo(layout.exit.top, 0);
+    for (const field of [layout.entry, layout.exit]) {
+      expect(field.left).toBeGreaterThanOrEqual(layout.main.left);
+      expect(field.right).toBeLessThanOrEqual(layout.main.right);
+      expect(field.width).toBeLessThan(layout.main.width / 2);
+    }
+
+    await first.locator('.att-hours').tap();
+    await expect(page.locator('#att-day-sheet')).toBeVisible();
+    const dialogFields = await page.locator('#att-day-form input[type="time"]').evaluateAll(fields => fields.map(field => {
+      const rect = field.getBoundingClientRect();
+      return { left: rect.left, right: rect.right, width: rect.width };
+    }));
+    expect(dialogFields).toHaveLength(2);
+    for (const field of dialogFields) {
+      expect(field.left).toBeGreaterThanOrEqual(0);
+      expect(field.right).toBeLessThanOrEqual(320);
+      expect(field.width).toBeLessThan(160);
+    }
+    await page.locator('[data-action="attendance-close-day"]').click();
+    await main.evaluate(element => { element.scrollTop = element.scrollHeight; });
+    await expect(last).toBeInViewport();
+    expect(await main.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+  });
+
   test('keeps the tab bar and save bar fixed while the content scrolls, and the page itself never scrolls', async ({ page }) => {
     await openJournal(page, makeMockGoogle());
     // Desktop Chrome has no iPhone home-indicator inset, so simulate one.
@@ -1208,5 +1301,28 @@ test.describe('mobile layout', () => {
     await page.getByRole('button', { name: 'נקה סינון' }).click();
     await page.getByRole('button', { name: 'הצג תוצאות' }).click();
     await expect(page.locator('#filter-count')).toBeHidden();
+  });
+});
+
+test.describe('service worker', () => {
+  test.use({ serviceWorkers: 'allow' });
+
+  test('refreshes a cached asset online and serves it offline', { tag: '@cross-platform' }, async ({ page, context }) => {
+    await page.route('https://**', route => route.abort());
+    await page.goto(`${BASE_URL}/index.html`, { waitUntil: 'domcontentloaded' });
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+    const url = '/css/attendance.css?offline-test';
+    const cacheName = await page.evaluate(async () => (await caches.keys()).find(key => key.startsWith('yoman-shell-')));
+    expect(cacheName).toBeTruthy();
+    await page.evaluate(async ({ url, cacheName }) => {
+      await (await caches.open(cacheName)).put(url, new Response('stale version'));
+    }, { url, cacheName });
+    const online = await page.evaluate(url => fetch(url).then(response => response.text()), url);
+    expect(online).not.toBe('stale version');
+    await expect.poll(() => page.evaluate(async url => (await caches.match(url))?.text(), url)).toBe(online);
+    await context.setOffline(true);
+    const offline = await page.evaluate(url => fetch(url).then(response => response.text()), url);
+    expect(offline).toBe(online);
   });
 });
