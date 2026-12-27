@@ -4,6 +4,7 @@
 .auth-doodle { width: 150px; height: 120px; margin-bottom: 8px; stroke: var(--ink); fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .auth-doodle .warm { stroke: var(--pencil); }
 .auth-doodle .green { stroke: var(--primary); }
+.auth-brand { margin: 0 0 10px; color: var(--ink); font-size: .95rem; font-weight: 700; }
 .auth-title { font-family: var(--hand); font-weight: 400; font-size: 2.1rem; line-height: 1.15; color: var(--pen); transform: rotate(-.6deg); transform-origin: right; margin-bottom: 14px; }
 .auth-sub { font-size: 1rem; line-height: 1.75; max-width: 300px; }
 .auth-note { margin-top: 12px; color: var(--muted); font-size: .9rem; line-height: 1.6; max-width: 300px; }

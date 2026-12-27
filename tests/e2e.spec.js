@@ -753,6 +753,15 @@ test.describe('home-screen app sign-in', () => {
     await page.route('https://sheets.googleapis.com/**', route => mock.handle(route));
   };
 
+  test('shows the configured app name to signed-out visitors', async ({ page }) => {
+    await signedOutMock(page, makeMockGoogle());
+    await page.goto(`${BASE_URL}/index.html`);
+
+    const appName = page.locator('#auth-screen .auth-brand');
+    await expect(appName).toBeVisible();
+    await expect(appName).toHaveText('יומן ליווי גנים');
+  });
+
   test('clears a saved token from the previous OAuth client', async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem('yoman_access_token', 'old-client-token');
