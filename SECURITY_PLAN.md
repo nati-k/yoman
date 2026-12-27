@@ -43,7 +43,7 @@ Currently no documents appear in Firestore. Check:
    - **Authorized redirect URIs** (used by the iPhone home-screen app, and when a browser blocks the popup):
      `https://fieldactivitylog.com/`, `https://fieldactivitylog.com/admin.html`, `http://localhost:4174/`, and `http://127.0.0.1:4173/`.
 4. **APIs & Services → Library**: enable **Google Sheets API** and **Google Drive API** in project `field-activity-c17e6`. The new client calls them from this project.
-5. **OAuth consent screen** of `field-activity-c17e6`: publishing status is now **In production**, so any Google account can use the app. The current app requests only non-sensitive scopes and has no uploaded logo. Review verification requirements before adding a logo, more domains, or sensitive/restricted scopes.
+5. **OAuth consent screen** of `field-activity-c17e6`: publishing status is **In production**. The app requests only non-sensitive scopes, so data-access verification is not required. Branding verification is still pending; the English sign-in page displays the configured app name, and Search Console reported the domain as auto-verified. Google requires waiting 24 hours after domain verification before resubmitting branding.
 6. Open the site, sign in, and check the browser console for `Management backend unavailable`. Report any error.
 7. Confirm a user appears in **Authentication → Users** and a document appears in **Firestore → users**.
 
@@ -80,7 +80,7 @@ This blocks scripted access to Firestore from outside the app, such as flooding 
    - Websites: `https://fieldactivitylog.com/*`, `https://docs.google.com/*`, and `http://127.0.0.1:4173/*` only when local testing is needed.
    - APIs: **Google Picker API** and **Google Drive API**.
    Set that key in `PICKER_API_KEY` in `js/config.js`; the Picker App ID is the project number `932856201818`.
-4. Make sure the app name, support email and authorized domain `fieldactivitylog.com` are set. The English privacy policy is published at `https://fieldactivitylog.com/privacy.html` and saved in Branding.
+4. Make sure the app name, support email and authorized domain `fieldactivitylog.com` are set. The English sign-in page displays the app name, and the English privacy policy is published at `https://fieldactivitylog.com/privacy.html` and saved in Branding.
 
 5. The audience is **In production**. Keep the old OAuth client until existing users have migrated. Recheck the Verification Center if the app's logo, scopes, or domains change.
 

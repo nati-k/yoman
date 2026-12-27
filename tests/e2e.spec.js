@@ -760,6 +760,10 @@ test.describe('home-screen app sign-in', () => {
     const appName = page.locator('#auth-screen .auth-brand');
     await expect(appName).toBeVisible();
     await expect(appName).toHaveText('יומן ליווי גנים');
+    await expect(page.locator('#auth-screen')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('#auth-screen .auth-title')).toHaveText('A journal for your work in kindergartens');
+    await expect(page.locator('#auth-screen .google-btn')).toContainText('Continue with Google');
+    await expect(page.locator('#auth-screen .auth-privacy-link')).toHaveText('Privacy policy');
   });
 
   test('clears a saved token from the previous OAuth client', async ({ page }) => {
