@@ -86,6 +86,7 @@ export function initCapture() {
         }
     });
     ['entry-text', 'entry-date', 'entry-garden'].forEach(id => $(id).addEventListener('input', saveDraft));
+    saveOnTouchEnd($('save-btn'));
     $('activity-picker').addEventListener('change', () => {
         selectedActivities = Array.from($('activity-picker').querySelectorAll('input:checked'), input => input.value);
         saveDraft();
@@ -452,6 +453,29 @@ export function startEditAbsence(absence) {
 // Called when an item disappears (deleted here or elsewhere) so the form never edits a ghost.
 export function forgetItem(item) {
     if (item === editingEntry || item === editingAbsence) cancelEdit();
+}
+
+// With the iPhone keyboard open, the first tap closes the keyboard and the save bar jumps away before the
+// click lands. Saving when the finger lifts happens before that, and the keyboard is closed right after.
+function saveOnTouchEnd(button) {
+    let start = null;
+    button.addEventListener('touchstart', event => {
+        const touch = event.touches[0];
+        start = event.touches.length === 1 ? { x: touch.clientX, y: touch.clientY } : null;
+    }, { passive: true });
+    button.addEventListener('touchcancel', () => { start = null; });
+    button.addEventListener('touchend', event => {
+        const touch = event.changedTouches[0];
+        const from = start;
+        start = null;
+        if (!from || !touch || Math.hypot(touch.clientX - from.x, touch.clientY - from.y) > 10) return;
+        const box = button.getBoundingClientRect();
+        if (touch.clientX < box.left || touch.clientX > box.right || touch.clientY < box.top || touch.clientY > box.bottom) return;
+        event.preventDefault();
+        if (button.disabled) return;
+        document.activeElement?.blur();
+        saveCurrent();
+    });
 }
 
 // Saving takes a moment; the button says so, otherwise a second tap looks like the one that worked.

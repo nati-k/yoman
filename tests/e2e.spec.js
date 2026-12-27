@@ -333,6 +333,29 @@ test('shows that a report is being saved and ignores a second tap meanwhile', as
   expect(writes).toBe(1);
 });
 
+test.describe('touch screens', () => {
+  test.use({ hasTouch: true });
+
+  test('saves on the first tap while the keyboard is open, exactly once', async ({ page }) => {
+    const mock = makeMockGoogle();
+    await openJournal(page, mock);
+    let writes = 0;
+    await page.route('https://sheets.googleapis.com/**', route => {
+      if (route.request().method() !== 'GET') writes++;
+      return route.fallback();
+    });
+    await page.locator('#garden-chips .chip').first().tap();
+    await page.locator('#entry-text').fill('דיווח מהטלפון');
+    await page.locator('#entry-text').focus();
+    await page.evaluate(() => { window.__saveClicks = 0; document.getElementById('save-btn').addEventListener('click', () => { window.__saveClicks++; }); });
+    await page.locator('#save-btn').tap();
+    await expect(page.locator('#save-title')).toHaveText('הדיווח נשמר ביומן');
+    expect(await page.evaluate(() => document.activeElement?.id)).not.toBe('entry-text');
+    expect(writes).toBe(1);
+    expect(await page.evaluate(() => window.__saveClicks)).toBe(0);
+  });
+});
+
 test('creates the default journal on the first visit', async ({ page }) => {
   const mock = makeMockGoogle({ seedJournal: false });
   await installGoogleMock(page, mock);
