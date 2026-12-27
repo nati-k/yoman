@@ -26,9 +26,9 @@ header h1 { font-family: var(--hand); font-weight: 400; font-size: 1.55rem; line
 .sync-dot { width: 8px; height: 8px; border-radius: 50% 40% 50% 45%; background: var(--primary); flex: none; }
 .sync-dot.is-busy { background: #d9a400; }
 .sync-dot.is-error { background: var(--pencil); }
-.profile-btn { width: 42px; height: 42px; border-radius: 50% 46% 52% 48%; border: 1.5px solid var(--ink); background: var(--surface); color: var(--ink); font-size: 1.05rem; font-weight: 700; cursor: pointer; display: grid; place-items: center; box-shadow: 0 2px 0 var(--ink); flex: none; }
+.profile-btn { width: 44px; height: 44px; border-radius: 50% 46% 52% 48%; border: 1.5px solid var(--ink); background: var(--surface); color: var(--ink); font-size: 1.05rem; font-weight: 700; cursor: pointer; display: grid; place-items: center; box-shadow: 0 2px 0 var(--ink); flex: none; }
 .reconnect-banner { max-width: 900px; margin: 10px auto 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border: 1.5px dashed var(--pencil); border-radius: 8px 12px 9px 12px; background: var(--danger-soft); color: var(--text); font-size: .88rem; font-weight: 600; }
-.reconnect-banner .btn { min-height: 40px; padding: 8px 14px; font-size: .85rem; }
+.reconnect-banner .btn { min-height: 44px; padding: 8px 14px; font-size: .85rem; }
 
 main { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 18px max(20px, calc((100% - 900px) / 2)) 0; }
 .view { display: none; padding-bottom: 28px; }
@@ -70,18 +70,18 @@ textarea { width: 100%; min-height: 150px; border: 0; padding: 0; font-family: "
 .btn { background: var(--primary); color: #fffdf8; border: none; padding: 13px 22px; border-radius: 9px 13px 10px 14px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 1rem; min-height: 48px; box-shadow: 0 3px 0 var(--primary-dark); }
 .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--primary-dark); }
 button:disabled { cursor: wait; opacity: .55; }
-.btn-secondary, .bt { background: var(--surface); color: var(--ink); border: 1.5px solid var(--ink); padding: 6px 13px; border-radius: 7px 10px 8px 11px; font-size: .86rem; font-weight: 600; cursor: pointer; min-height: 40px; box-shadow: 0 2px 0 var(--ink); display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.btn-secondary, .bt { background: var(--surface); color: var(--ink); border: 1.5px solid var(--ink); padding: 6px 13px; border-radius: 7px 10px 8px 11px; font-size: .86rem; font-weight: 600; cursor: pointer; min-height: 44px; box-shadow: 0 2px 0 var(--ink); display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .btn-secondary:active, .bt:active, .icon-btn:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--ink); }
 .bt-todo { color: var(--pencil); border-color: var(--pencil); box-shadow: 0 2px 0 var(--pencil); }
 .bt-todo:active { box-shadow: 0 1px 0 var(--pencil); }
 .bt-pen { color: var(--pen); border-color: var(--pen); box-shadow: 0 2px 0 var(--pen); }
 .btn-with-icon { display: inline-flex; align-items: center; gap: 6px; }
 .btn-danger { background: #b3261e; color: white; border: 0; padding: 12px 20px; border-radius: 9px 13px 10px 14px; font-weight: 700; font-size: .95rem; cursor: pointer; min-height: 46px; box-shadow: 0 3px 0 #7d1a14; }
-.icon-btn { background: var(--surface); border: 1.5px solid var(--ink); color: var(--ink); width: 40px; height: 40px; border-radius: 7px 10px 8px 11px; cursor: pointer; display: grid; place-items: center; flex: none; box-shadow: 0 2px 0 var(--ink); }
+.icon-btn { background: var(--surface); border: 1.5px solid var(--ink); color: var(--ink); width: 44px; height: 44px; border-radius: 7px 10px 8px 11px; cursor: pointer; display: grid; place-items: center; flex: none; box-shadow: 0 2px 0 var(--ink); }
 
 /* Chips: little labels stuck on the page */
 .chip-row { display: flex; flex-wrap: wrap; gap: 9px 8px; margin-bottom: 16px; }
-.chip { min-height: 40px; padding: 6px 14px; border: 1.4px solid var(--muted); border-radius: 7px 11px 8px 12px / 11px 8px 12px 7px; background: transparent; color: var(--text); font-size: .9rem; font-weight: 500; cursor: pointer; }
+.chip { min-height: 44px; padding: 6px 14px; border: 1.4px solid var(--muted); border-radius: 7px 11px 8px 12px / 11px 8px 12px 7px; background: transparent; color: var(--text); font-size: .9rem; font-weight: 500; cursor: pointer; }
 .chip:nth-child(2n) { transform: rotate(.4deg); }
 .chip:nth-child(3n) { transform: rotate(-.3deg); }
 .chip.is-active { background: var(--hl); color: var(--on-hl); border-color: var(--ink); font-weight: 700; }
@@ -89,7 +89,7 @@ button:disabled { cursor: wait; opacity: .55; }
 
 /* Segmented control (used for the report period) */
 .seg { display: flex; border: 1.5px solid var(--ink); border-radius: 8px 11px 9px 12px; overflow: hidden; margin-bottom: 14px; box-shadow: 0 2px 0 var(--ink); background: var(--surface); }
-.seg .chip { flex: 1; min-height: 42px; margin: 0; padding: 6px 2px; border: 0; border-inline-start: 1.5px solid var(--ink); border-radius: 0; transform: none; font-size: .84rem; color: var(--muted); }
+.seg .chip { flex: 1; min-height: 44px; margin: 0; padding: 6px 2px; border: 0; border-inline-start: 1.5px solid var(--ink); border-radius: 0; transform: none; font-size: .84rem; color: var(--muted); }
 .seg .chip:first-child { border-inline-start: 0; }
 .seg .chip.is-active { background: var(--hl); color: var(--on-hl); font-weight: 700; }
 
@@ -136,7 +136,7 @@ dialog.dialog { margin: auto; border: 1.5px solid var(--ink); border-radius: 10p
 /* Toast */
 .toast { position: fixed; inset-inline: 16px; bottom: calc(var(--bottom-chrome) + 20px); z-index: 100; display: flex; align-items: center; justify-content: center; gap: 14px; background: var(--ink); color: var(--on-ink); padding: 12px 18px; border-radius: 9px 13px 10px 14px; font-size: .92rem; font-weight: 600; box-shadow: 0 3px 0 #000; max-width: 420px; margin: 0 auto; text-align: center; animation: rise .25s ease both; }
 .toast.is-error { background: #b3261e; color: #fffdf8; box-shadow: 0 3px 0 #7d1a14; }
-.toast-action { flex: none; background: transparent; border: 1.5px solid currentColor; color: var(--on-ink); border-radius: 7px 10px 8px 11px; padding: 6px 14px; font-weight: 700; font-size: .88rem; cursor: pointer; min-height: 36px; }
+.toast-action { flex: none; background: transparent; border: 1.5px solid currentColor; color: var(--on-ink); border-radius: 7px 10px 8px 11px; padding: 6px 14px; font-weight: 700; font-size: .88rem; cursor: pointer; min-height: 44px; }
 
 @media (max-width: 720px) {
     main { padding: 14px 20px 0; }

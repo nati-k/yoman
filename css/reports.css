@@ -15,7 +15,7 @@
 .calendar-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
 .calendar-head strong { font-family: var(--hand); font-weight: 400; font-size: 1.5rem; color: var(--pen); }
 .calendar-nav { display: flex; gap: 8px; }
-.calendar-nav button { width: 38px; height: 38px; border: 1.5px solid var(--ink); border-radius: 7px 10px 8px 11px; background: var(--surface); color: var(--ink); cursor: pointer; display: grid; place-items: center; box-shadow: 0 2px 0 var(--ink); }
+.calendar-nav button { width: 44px; height: 44px; border: 1.5px solid var(--ink); border-radius: 7px 10px 8px 11px; background: var(--surface); color: var(--ink); cursor: pointer; display: grid; place-items: center; box-shadow: 0 2px 0 var(--ink); }
 .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); direction: rtl; border-top: 1.5px solid var(--ink); border-inline-start: 1px solid var(--line); }
 .calendar-grid > * { border-bottom: 1px solid var(--line); border-inline-end: 1px solid var(--line); }
 .calendar-weekday { text-align: center; padding: 5px 0; color: var(--muted); font-size: .76rem; font-weight: 500; border-bottom-color: var(--ink); }
@@ -50,7 +50,7 @@
 .activity-tag-dot { display: none; }
 
 /* "Reported" is a button that flips between a red-pencil to-do and a green done mark. */
-.reported-toggle { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 3px 11px; border: 1.5px solid var(--pencil); border-radius: 7px 10px 8px 11px; background: var(--surface); color: var(--pencil); font-size: .82rem; font-weight: 700; cursor: pointer; min-height: 36px; box-shadow: 0 2px 0 var(--pencil); }
+.reported-toggle { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 3px 11px; border: 1.5px solid var(--pencil); border-radius: 7px 10px 8px 11px; background: var(--surface); color: var(--pencil); font-size: .82rem; font-weight: 700; cursor: pointer; min-height: 44px; box-shadow: 0 2px 0 var(--pencil); }
 .reported-toggle:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--pencil); }
 .reported-toggle.is-on { border-color: var(--primary); background: rgba(37, 96, 74, .09); color: var(--primary); box-shadow: 0 2px 0 var(--primary); }
 .reported-toggle input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }

@@ -94,8 +94,7 @@ This blocks scripted access to Firestore from outside the app, such as flooding 
 
 ## Code tasks (done in the repo, not in a console)
 
-- **C1. Rules: a blocked admin loses admin rights.** In `firestore.rules`, make `isAdmin()` also require `blocked != true`.
-  Deploy the rules with `firebase deploy --only firestore:rules`, or paste them into Firestore → Rules.
+- **C1. Rules: a blocked admin loses admin rights.** Updated `isAdmin()` in `firestore.rules` to require `blocked != true`. Deploy the rules with `firebase deploy --only firestore:rules`, or paste them into Firestore → Rules.
 - **C2. App Check initialization.** Load the App Check SDK lazily and initialize it with the reCAPTCHA v3 site key from step 5.
   - Add `https://www.google.com/recaptcha/` and `https://content-firebaseappcheck.googleapis.com` to the CSP.
   - App Check stays off while the key is empty.

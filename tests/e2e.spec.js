@@ -307,6 +307,25 @@ test('keeps the save button legible while the form is incomplete and while busy'
   await expect(button).toHaveCSS('background-color', background);
 });
 
+test('gives commonly used capture controls at least 44px touch targets', async ({ page }) => {
+  await openJournal(page, makeMockGoogle());
+  for (const selector of [
+    '#profile-btn',
+    '#kind-chips .chip',
+    '#garden-chips [data-garden-chip]',
+    '[data-action="manage-gardens"]',
+    '#mic-btn'
+  ]) {
+    const box = await page.locator(selector).first().boundingBox();
+    expect(Math.round(box?.height ?? 0), selector).toBeGreaterThanOrEqual(44);
+  }
+  await page.locator('#kind-chips [data-kind="חופשה"]').click();
+  for (const selector of ['#absence-from', '#absence-to']) {
+    const box = await page.locator(selector).boundingBox();
+    expect(Math.round(box?.height ?? 0), selector).toBeGreaterThanOrEqual(44);
+  }
+});
+
 test('shows ten gardens before folding the rest, and links to garden management', async ({ page }) => {
   await openJournal(page, makeMockGoogle({ extraGardens: 10 }));
   const chips = page.locator('#garden-chips [data-garden-chip]');

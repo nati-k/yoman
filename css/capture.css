@@ -1,6 +1,6 @@
 /* Kind of entry: folder tabs along an inked rule */
 .kind-tabs { display: flex; gap: 0; margin-bottom: 18px; border-bottom: 1.5px solid var(--ink); }
-.kind-tabs .chip { min-height: 42px; margin: 0 0 -1.5px; padding: 8px 18px; border: 1.5px solid transparent; border-radius: 9px 11px 0 0; transform: none; font-size: .95rem; color: var(--muted); background: transparent; }
+.kind-tabs .chip { min-height: 44px; margin: 0 0 -1.5px; padding: 8px 18px; border: 1.5px solid transparent; border-radius: 9px 11px 0 0; transform: none; font-size: .95rem; color: var(--muted); background: transparent; }
 .kind-tabs .chip.is-active { background: var(--paper-dark); color: var(--ink); font-weight: 700; border-color: var(--ink); border-bottom-color: var(--paper-dark); }
 
 /* Notebook page */
@@ -9,7 +9,7 @@
 .composer textarea { margin-inline-start: 10px; width: calc(100% - 10px); outline: none; }
 .composer:focus-within { border-color: var(--pen); box-shadow: var(--shadow), 0 0 0 3px rgba(47, 75, 134, .18); }
 .composer textarea::placeholder { font-family: var(--hand); color: rgba(47, 75, 134, .55); font-size: 1.1rem; }
-.btn-mic { position: absolute; bottom: 9px; inset-inline-start: 22px; background: var(--surface); color: var(--pen); border: 1.5px solid var(--pen); padding: 5px 13px; border-radius: 7px 10px 8px 11px; cursor: pointer; font-size: .86rem; display: flex; align-items: center; gap: 6px; font-weight: 600; min-height: 36px; box-shadow: 0 2px 0 var(--pen); }
+.btn-mic { position: absolute; bottom: 9px; inset-inline-start: 22px; background: var(--surface); color: var(--pen); border: 1.5px solid var(--pen); padding: 5px 13px; border-radius: 7px 10px 8px 11px; cursor: pointer; font-size: .86rem; display: flex; align-items: center; gap: 6px; font-weight: 600; min-height: 44px; box-shadow: 0 2px 0 var(--pen); }
 .btn-mic.recording { background: #b3261e; color: white; border-color: var(--danger); box-shadow: 0 2px 0 #7d1a14; animation: pulse 1.5s infinite; }
 
 /* Activities: a checklist ticked with a pen and picked out with a highlighter */
@@ -60,7 +60,7 @@
 .range-box { display: flex; align-items: center; gap: 10px; border: 1.5px solid var(--ink); border-radius: 8px 12px 9px 12px; background: var(--surface); padding: 8px 14px; box-shadow: 0 2px 0 var(--ink); }
 .range-end { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .range-end small { color: var(--muted); font-size: .76rem; }
-.range-end input { width: 100%; min-width: 0; border: 0; background: transparent; color: var(--text); font-size: 1.02rem; font-weight: 600; padding: 2px 0; outline: none; direction: rtl; text-align: right; -webkit-appearance: none; appearance: none; min-height: 30px; }
+.range-end input { width: 100%; min-width: 0; border: 0; background: transparent; color: var(--text); font-size: 1.02rem; font-weight: 600; padding: 2px 0; outline: none; direction: rtl; text-align: right; -webkit-appearance: none; appearance: none; min-height: 44px; }
 .range-end input:focus-visible { outline: 2px solid var(--pen); outline-offset: 2px; border-radius: 4px; }
 .range-arrow { font-size: 1.5rem; }
 .range-count { margin: 8px 0 12px; font-size: 1.4rem; color: var(--pencil); text-align: center; transform: rotate(-1.5deg); min-height: 1.8rem; }
@@ -70,7 +70,7 @@
 /* Garden / date choice */
 .field-label { font-family: var(--hand); font-size: 1rem; color: var(--pen); display: block; margin-bottom: 6px; }
 .field-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.field-link { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; margin-top: -6px; margin-inline-end: -6px; padding: 4px 6px; border: 0; background: none; color: var(--muted); font-size: .82rem; cursor: pointer; text-decoration: underline; text-decoration-style: dotted; text-underline-offset: .25em; }
+.field-link { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; margin-top: -6px; margin-inline-end: -6px; padding: 4px 6px; border: 0; background: none; color: var(--muted); font-size: .82rem; cursor: pointer; text-decoration: underline; text-decoration-style: dotted; text-underline-offset: .25em; }
 .field-link svg.icon { width: 14px; height: 14px; }
 .field-link:focus-visible { color: var(--pen); }
 @media (hover: hover) { .field-link:hover { color: var(--pen); } }

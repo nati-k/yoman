@@ -78,7 +78,7 @@ async function setup(page, role) {
     const name = route.request().url().match(/firebase-(\w+)\.js$/)[1];
     return route.fulfill({ contentType: 'text/javascript', body: modules[name], headers: { 'access-control-allow-origin': '*' } });
   });
-  await page.goto('/admin.html');
+  await page.goto('/admin.html', { waitUntil: 'domcontentloaded' });
 }
 
 test.use({ serviceWorkers: 'block' });
