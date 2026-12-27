@@ -3,7 +3,7 @@
 const CACHE = 'yoman-shell-v1';
 
 self.addEventListener('install', event => {
-    event.waitUntil(caches.open(CACHE).then(cache => cache.add('./')).then(() => self.skipWaiting()));
+    event.waitUntil(caches.open(CACHE).then(cache => cache.add(new Request('./', { cache: 'reload' }))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', event => {
@@ -26,7 +26,7 @@ self.addEventListener('fetch', event => {
     const { request } = event;
     if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
     event.respondWith(
-        fetch(request)
+        fetch(request, { cache: 'no-cache' })
             .then(response => {
                 if (response.ok) {
                     const copy = response.clone();
