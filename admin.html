@@ -13,41 +13,68 @@
 </head>
 <body>
     <main class="admin-shell">
-        <header><h1>ניהול המערכת</h1><p>ניהול משתמשים ופעילות</p></header>
+        <header class="admin-header">
+            <div>
+                <p class="eyebrow">ניהול והרשאות</p>
+                <h1>ניהול המערכת</h1>
+                <p>משתמשים, הרשאות ופעילות במקום אחד</p>
+            </div>
+        </header>
         <p id="admin-status" role="status" aria-live="polite">בודק הרשאות...</p>
         <button id="admin-login" type="button" hidden>התחברות באמצעות Google</button>
         <section id="admin-content" hidden>
             <section aria-labelledby="overview-title">
-                <h2 id="overview-title">סקירה</h2>
+                <h2 id="overview-title">סקירה כללית</h2>
                 <p id="overview"></p>
             </section>
             <section aria-labelledby="users-title">
                 <h2 id="users-title">משתמשים</h2>
-                <label>חיפוש משתמשים <input id="user-search" type="search" placeholder="שם, כתובת דוא״ל או תפקיד"></label>
+                <label class="search-field">חיפוש משתמשים
+                    <input id="user-search" type="search" placeholder="שם, כתובת דוא״ל או תפקיד" autocomplete="off">
+                    <span class="field-hint">אפשר לחפש לפי שם, דוא״ל או תפקיד.</span>
+                </label>
                 <div class="table-wrap">
                     <table><thead><tr><th>שם</th><th>דוא״ל</th><th>כניסה אחרונה</th><th>סטטוס</th><th></th></tr></thead><tbody id="users"></tbody></table>
                 </div>
                 <p id="users-empty" hidden>לא נמצאו משתמשים.</p>
             </section>
             <section id="user-editor" aria-labelledby="edit-title" hidden>
-                <h2 id="edit-title">פרטי משתמש</h2>
-                <p id="edit-email"></p>
+                <h2 id="edit-title">עריכת משתמש</h2>
+                <p class="editor-identity">חשבון: <span id="edit-email"></span></p>
                 <form id="user-form">
                     <div class="fields">
-                        <label>שם לתצוגה <input name="displayName" maxlength="80"></label>
-                        <label>טלפון <input name="phone" maxlength="20"></label>
-                        <label>תפקיד <input name="position" maxlength="60"></label>
-                        <label>הערה <textarea name="note" maxlength="500" rows="2"></textarea></label>
-                        <label>הרשאה <select name="role"><option value="user">משתמש</option><option value="admin">מנהל</option></select></label>
-                        <label class="checkbox"><input type="checkbox" name="blocked"> חסימת גישה באפליקציה</label>
+                        <label>שם לתצוגה
+                            <input name="displayName" maxlength="80" autocomplete="name" placeholder="לדוגמה: יעל ישראלי">
+                            <span class="field-hint">השם שיופיע ברשימת המשתמשים.</span>
+                        </label>
+                        <label>טלפון
+                            <input name="phone" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="050-1234567">
+                            <span class="field-hint">מספר טלפון ליצירת קשר.</span>
+                        </label>
+                        <label>תפקיד מקצועי
+                            <input name="position" maxlength="60" placeholder="לדוגמה: מדריכה">
+                            <span class="field-hint">התפקיד של המשתמשת או המשתמש.</span>
+                        </label>
+                        <label class="wide-field">הערה
+                            <textarea name="note" maxlength="500" rows="3" placeholder="מידע נוסף לצוות הניהול"></textarea>
+                            <span class="field-hint">הערה פנימית, עד 500 תווים.</span>
+                        </label>
+                        <label>הרשאת מערכת
+                            <select name="role"><option value="user">משתמש/ת</option><option value="admin">מנהל/ת</option></select>
+                            <span class="field-hint">מנהלים יכולים לצפות ולנהל משתמשים.</span>
+                        </label>
+                        <label class="checkbox">
+                            <input type="checkbox" name="blocked">
+                            <span><strong>חסימת גישה לאפליקציה</strong><span class="field-hint">המשתמש/ת לא יוכלו להיכנס לאפליקציה.</span></span>
+                        </label>
                     </div>
-                    <p id="self-notice" hidden>אי אפשר לשנות את ההרשאה או לחסום את החשבון הנוכחי ממסך זה.</p>
+                    <p id="self-notice" class="notice" hidden>לשמירה על החשבון שלך, אי אפשר לשנות את ההרשאה או לחסום אותו מכאן.</p>
                     <div class="actions"><button type="submit">שמירת פרטים</button><button type="button" id="show-user-activity">הצגת פעילות המשתמש</button></div>
                 </form>
             </section>
             <section aria-labelledby="activity-title">
                 <h2 id="activity-title">יומן פעילות</h2>
-                <p>הסינון והייצוא חלים על הרשומות שנטענו. הטעינו רשומות נוספות כדי לכלול אותן.</p>
+                <p>אפשר לסנן לפי משתמש, סוג פעולה וטווח תאריכים. הסינון והייצוא חלים על הרשומות שכבר נטענו.</p>
                 <div class="filters">
                     <label>משתמש <select id="activity-user"><option value="">כל המשתמשים</option></select></label>
                     <label>פעולה <input id="activity-action" type="search" placeholder="סוג פעולה"></label>

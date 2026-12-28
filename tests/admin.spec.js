@@ -93,6 +93,21 @@ test('denies non-admins without requesting user lists or activity', async ({ pag
   expect(await page.evaluate(() => window.__adminMock.calls)).toEqual(['get:users']);
 });
 
+test('keeps the admin screen readable and usable on a narrow viewport', async ({ page }) => {
+  await setup(page, 'admin');
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  await expect(page.locator('#admin-content')).toBeVisible();
+  await expect(page.locator('#users td').first()).toHaveAttribute('data-label', 'שם');
+  expect(await page.locator('#users td').first().evaluate(element => getComputedStyle(element).display)).toBe('grid');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  await page.getByRole('button', { name: 'ניהול Teacher' }).click();
+  await expect(page.locator('#user-editor')).toBeVisible();
+  expect(await page.locator('[name="phone"]').evaluate(element => element.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
 test('admin manages users, filters and exports loaded activity, and loses access on revocation', async ({ page }) => {
   await setup(page, 'admin');
   await expect(page.locator('#admin-content')).toBeVisible();

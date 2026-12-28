@@ -57,9 +57,10 @@ function localDay(date) {
     return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
 }
 
-function cell(row, value) {
+function cell(row, value, label) {
     const td = document.createElement('td');
     td.textContent = value ?? '';
+    td.dataset.label = label;
     row.append(td);
     return td;
 }
@@ -80,16 +81,16 @@ function renderUsers() {
     $('users').replaceChildren();
     visible.forEach(user => {
         const row = document.createElement('tr');
-        cell(row, user.displayName || user.googleName || '—');
-        cell(row, user.email);
-        cell(row, timestamp(user.lastSeenAt)?.toLocaleString('he-IL') || '—');
-        cell(row, `${user.role === 'admin' ? 'מנהל' : 'משתמש'}${user.blocked ? ' · חסום' : ''}`);
+        cell(row, user.displayName || user.googleName || '—', 'שם');
+        cell(row, user.email, 'דוא״ל');
+        cell(row, timestamp(user.lastSeenAt)?.toLocaleString('he-IL') || '—', 'כניסה אחרונה');
+        cell(row, `${user.role === 'admin' ? 'מנהל' : 'משתמש'}${user.blocked ? ' · חסום' : ''}`, 'סטטוס');
         const button = document.createElement('button');
         button.type = 'button';
         button.textContent = 'ניהול';
         button.setAttribute('aria-label', `ניהול ${user.displayName || user.googleName || user.email || 'משתמש'}`);
         button.addEventListener('click', () => editUser(user));
-        cell(row, '').append(button);
+        cell(row, '', 'ניהול').append(button);
         $('users').append(row);
     });
     $('users-empty').hidden = visible.length > 0;
@@ -141,10 +142,10 @@ function renderActivity() {
     $('activity').replaceChildren();
     visible.forEach(item => {
         const row = document.createElement('tr');
-        cell(row, (timestamp(item.at) || timestamp(item.clientAt))?.toLocaleString('he-IL') || '—');
-        cell(row, item.email || item.uid);
-        cell(row, item.action);
-        cell(row, detailsText(item.details));
+        cell(row, (timestamp(item.at) || timestamp(item.clientAt))?.toLocaleString('he-IL') || '—', 'תאריך');
+        cell(row, item.email || item.uid, 'משתמש');
+        cell(row, item.action, 'פעולה');
+        cell(row, detailsText(item.details), 'פרטים');
         $('activity').append(row);
     });
     $('activity-count').textContent = `${visible.length} מתוך ${activity.length} רשומות שנטענו${hasMore ? ' · קיימות רשומות נוספות' : ''}`;
