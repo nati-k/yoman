@@ -23,7 +23,7 @@ export const shortDate = date => date.split('-').reverse().map(Number).join('.')
 
 /**
  * One row per day of the month: the gardens and activities reported that day, absences, and the hours.
- * A day's own hours win; otherwise days with reports (and no absence) get the month's hours, or DEFAULT_HOURS.
+ * A day's own hours win; otherwise weekdays with reports get the month's hours, or DEFAULT_HOURS.
  * Fridays and Saturdays show the day's name in the entry column, as the paper form does.
  */
 export function buildMonth(key, { entries, absences, hours, gardenName, showAbsences = true }) {
@@ -38,7 +38,7 @@ export function buildMonth(key, { entries, absences, hours, gardenName, showAbse
         const weekday = new Date(year, month - 1, index + 1).getDay();
         const weekend = WEEKEND[weekday] || '';
         const own = hoursByKey.get(date);
-        const usesDefault = !own && !weekend && !absenceTypes.length && dayEntries.length > 0;
+        const usesDefault = !own && !weekend && dayEntries.length > 0;
         const times = own || (usesDefault ? defaults : null);
         return {
             date,

@@ -871,8 +871,10 @@ test('centers the Word name and aligns both time columns on each page', async ({
 test('shows or hides vacation and sick leave in the attendance preview and Word export', async ({ page }) => {
   const mock = makeMockGoogle();
   mock.seedRow('גן א', ['2026-11-10', 'ביקור', '10:00', 'כן', 'הדרכת צוות', 'absence-report']);
+  mock.seedRow('גן א', ['2026-11-16', 'ביקור', '10:00', 'כן', 'תצפית', 'sick-report']);
   mock.seedRow(ABSENCES_TITLE, ['2026-11-10', '2026-11-10', 'חופשה', '', 'vacation']);
   mock.seedRow(ABSENCES_TITLE, ['2026-11-11', '2026-11-11', 'מחלה', '', 'sick']);
+  mock.seedRow(ABSENCES_TITLE, ['2026-11-16', '2026-11-16', 'מחלה', '', 'sick-with-report']);
   mock.seedRow(ABSENCES_TITLE, ['2026-11-12', '2026-11-12', 'אחר', '', 'other']);
   await page.route('https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js', route => route.fulfill({
     path: 'node_modules/jszip/dist/jszip.min.js', contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }
@@ -886,12 +888,16 @@ test('shows or hides vacation and sick leave in the attendance preview and Word 
   }
   const vacation = page.locator('.att-day[data-date="2026-11-10"]');
   const sick = page.locator('.att-day[data-date="2026-11-11"]');
+  const sickWithReport = page.locator('.att-day[data-date="2026-11-16"]');
   const other = page.locator('.att-day[data-date="2026-11-12"]');
   const toggle = page.getByRole('checkbox', { name: 'הצגת חופשה ומחלה בדוח ובקובץ Word' });
   await expect(toggle).not.toBeChecked();
   await expect(vacation).not.toContainText('חופשה');
   await expect(sick).not.toContainText('מחלה');
-  await expect(vacation.locator('.att-hours')).toContainText('הוספת שעות');
+  await expect(vacation.locator('.att-hours')).toContainText('08:00–17:00');
+  await expect(sick).toContainText('היעדרות');
+  await expect(sick.locator('.att-hours')).toContainText('הוספת שעות');
+  await expect(sickWithReport.locator('.att-hours')).toContainText('08:00–17:00');
 
   const downloadText = async () => {
     await expect(page.locator('#att-download')).toBeEnabled();
@@ -899,29 +905,40 @@ test('shows or hides vacation and sick leave in the attendance preview and Word 
     await page.locator('#att-download').click();
     const { default: JSZip } = await import('jszip');
     const zip = await JSZip.loadAsync(await fs.readFile(await (await pending).path()));
-    return (await zip.file('word/document.xml').async('string')).replace(/<[^>]+>/g, '');
+    const xml = await zip.file('word/document.xml').async('string');
+    const rows = [...xml.matchAll(/<w:tr[ >][\s\S]*?<\/w:tr>/g)]
+      .map(match => match[0].replace(/<[^>]+>/g, ''));
+    return { text: rows.join(''), rows };
   };
   const hidden = await downloadText();
-  expect(hidden).not.toContain('חופשה');
-  expect(hidden).not.toContain('מחלה');
-  expect(hidden).toContain('הדרכת צוות');
-  expect(hidden).toContain('אחר');
+  expect(hidden.text).not.toContain('חופשה');
+  expect(hidden.text).not.toContain('מחלה');
+  expect(hidden.text).toContain('הדרכת צוות');
+  expect(hidden.text).toContain('אחר');
+  expect(hidden.rows.find(row => row.includes('10.11.2026'))).toContain('08:00');
+  expect(hidden.rows.find(row => row.includes('10.11.2026'))).toContain('17:00');
+  expect(hidden.rows.find(row => row.includes('11.11.2026'))).not.toContain('08:00');
+  expect(hidden.rows.find(row => row.includes('16.11.2026'))).toContain('08:00');
+  expect(hidden.rows.find(row => row.includes('16.11.2026'))).toContain('17:00');
   await toggle.check();
   await expect(vacation).toContainText('חופשה');
   await expect(sick).toContainText('מחלה');
+  await expect(vacation.locator('.att-hours')).toContainText('08:00–17:00');
   const shown = await downloadText();
-  expect(shown).toContain('חופשה');
-  expect(shown).toContain('מחלה');
+  expect(shown.text).toContain('חופשה');
+  expect(shown.text).toContain('מחלה');
+  expect(shown.rows.find(row => row.includes('10.11.2026'))).toContain('08:00');
+  expect(shown.rows.find(row => row.includes('10.11.2026'))).toContain('17:00');
   await toggle.uncheck();
   await expect(sick).not.toContainText('אין דיווח');
   await expect(vacation).toContainText('הדרכת צוות');
-  await expect(vacation.locator('.att-hours')).toContainText('הוספת שעות');
+  await expect(vacation.locator('.att-hours')).toContainText('08:00–17:00');
   await expect(other).toContainText('אחר');
-  expect(await downloadText()).not.toContain('חופשה');
-  expect(mock.getSheetRows(ABSENCES_TITLE)).toHaveLength(4);
+  expect((await downloadText()).text).not.toContain('חופשה');
+  expect(mock.getSheetRows(ABSENCES_TITLE)).toHaveLength(5);
   await toggle.check();
   await expect(sick).toContainText('מחלה');
-  expect(await downloadText()).toContain('חופשה');
+  expect((await downloadText()).text).toContain('חופשה');
 });
 
 test('addresses the reader by the form of Hebrew they choose, and remembers it', async ({ page }) => {

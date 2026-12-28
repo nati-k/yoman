@@ -62,11 +62,12 @@ function hoursLabel(day) {
 function dayMarkup(day) {
     const isWorkday = !day.weekend;
     const missing = isWorkday && !day.hasReports && !day.hasAbsences;
-    const classes = ['att-day', day.weekend ? 'is-weekend' : '', day.absences.length ? 'is-absence' : '', missing ? 'is-unreported' : '', day.hasReports ? 'is-reported' : ''].filter(Boolean).join(' ');
+    const classes = ['att-day', day.weekend ? 'is-weekend' : '', day.hasAbsences ? 'is-absence' : '', missing ? 'is-unreported' : '', day.hasReports ? 'is-reported' : ''].filter(Boolean).join(' ');
     const content = [
         day.gardens.length ? `<div class="att-gardens">${escapeHtml(day.gardens.join(', '))}</div>` : '',
         day.activities.length ? `<div class="att-activities">${escapeHtml(day.activities.join(', '))}</div>` : '',
         day.absences.length ? `<div class="att-absence">${escapeHtml(day.absences.join(', '))}</div>` : '',
+        day.hasAbsences && !day.absences.length && !day.hasReports ? '<div class="att-empty">היעדרות</div>' : '',
         missing ? '<div class="att-empty">אין דיווח</div>' : ''
     ].join('');
     const hasHours = Boolean(day.entryTime || day.exitTime);
