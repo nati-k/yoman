@@ -45,19 +45,13 @@
 .entry-garden { font-size: .95rem; font-weight: 700; color: var(--text); }
 .is-absence .entry-garden { font-family: var(--hand); font-weight: 400; font-size: 1.2rem; color: var(--pen); }
 .entry-date { font-size: .78rem; color: var(--muted); font-weight: 500; }
-.row-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.row-actions .bt { padding-inline: 9px; }
+.row-actions { display: flex; align-items: center; gap: 2px; flex: none; }
 .entry-text { font-size: 1rem; line-height: 1.65; white-space: pre-wrap; word-break: break-word; }
 .entry-activities { display: flex; flex-wrap: wrap; gap: 6px 10px; margin-top: 8px; }
 .entry-activity-tag { display: inline; padding: 0 3px; color: var(--muted); font-size: .8rem; font-weight: 500; background: linear-gradient(transparent 58%, color-mix(in srgb, var(--activity-color) 40%, transparent) 58%); }
 .activity-tag-dot { display: none; }
 .entry-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
 .entry-actions { display: flex; align-items: center; gap: 2px; flex: none; }
-.entry-icon-btn { width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 10px; background: transparent; color: var(--muted); cursor: pointer; }
-.entry-icon-btn .icon { width: 18px; height: 18px; }
-.entry-icon-btn:hover, .entry-icon-btn:focus-visible { background: var(--paper-dark); color: var(--text); }
-.entry-icon-btn.is-danger:hover, .entry-icon-btn.is-danger:focus-visible { color: var(--pencil); }
-.entry-icon-btn:focus-visible { outline: 2px solid var(--pen); outline-offset: 1px; }
 
 /* "Reported" flips between a red-pencil to-do and a green done mark. */
 .reported-toggle { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 2px; background: transparent; color: var(--pencil); font-size: .84rem; font-weight: 700; cursor: pointer; }
@@ -72,8 +66,8 @@
 .reported-toggle:has(input:focus-visible) { outline: 2px solid var(--pen); outline-offset: 2px; }
 
 /* Gardens management */
-.manage-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; border-bottom: 1px dashed rgba(42, 40, 35, .3); padding: 13px 2px; min-height: 60px; }
-.manage-row > div:first-child { min-width: 0; }
+.manage-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px 12px; margin-bottom: 10px; padding: 12px 14px 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.manage-row > div:first-child { min-width: 0; flex: 1; }
 .garden-row-name { font-size: 1rem; font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
 .garden-row-count { font-size: .78rem; color: var(--muted); font-weight: 500; margin-top: 2px; }
 .garden-row-toggle { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: .86rem; cursor: pointer; }

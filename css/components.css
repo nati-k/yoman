@@ -78,6 +78,15 @@ button:disabled { cursor: wait; opacity: .55; }
 .btn-with-icon { display: inline-flex; align-items: center; gap: 6px; }
 .btn-danger { background: #b3261e; color: white; border: 0; padding: 12px 20px; border-radius: 9px 13px 10px 14px; font-weight: 700; font-size: .95rem; cursor: pointer; min-height: 46px; box-shadow: 0 3px 0 #7d1a14; }
 .icon-btn { background: var(--surface); border: 1.5px solid var(--ink); color: var(--ink); width: 44px; height: 44px; border-radius: 7px 10px 8px 11px; cursor: pointer; display: grid; place-items: center; flex: none; box-shadow: 0 2px 0 var(--ink); }
+/* Quiet controls: secondary actions that should not compete with the content around them. */
+.entry-icon-btn { width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 10px; background: transparent; color: var(--muted); cursor: pointer; }
+.entry-icon-btn .icon { width: 18px; height: 18px; }
+.entry-icon-btn:hover, .entry-icon-btn:focus-visible { background: var(--paper-dark); color: var(--text); }
+.entry-icon-btn.is-danger:hover, .entry-icon-btn.is-danger:focus-visible { color: var(--pencil); }
+.entry-icon-btn:focus-visible { outline: 2px solid var(--pen); outline-offset: 1px; }
+.btn-quiet { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px; border: 0; border-radius: 10px; background: transparent; color: var(--pen); font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; }
+.btn-quiet:hover, .btn-quiet:focus-visible { background: var(--paper-dark); }
+.btn-quiet:focus-visible { outline: 2px solid var(--pen); outline-offset: 1px; }
 
 /* Chips: little labels stuck on the page */
 .chip-row { display: flex; flex-wrap: wrap; gap: 9px 8px; margin-bottom: 16px; }

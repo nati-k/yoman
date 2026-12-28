@@ -42,8 +42,8 @@ export function renderGardensSheet() {
                 </label>
             </div>
             <div class="row-actions">
-                <button class="bt" type="button" data-action="garden-rename" data-id="${garden.id}">${icon('pencil')} שינוי שם</button>
-                <button class="bt bt-todo" type="button" data-action="garden-delete" data-id="${garden.id}">${icon('trash-2')} מחיקה</button>
+                <button class="entry-icon-btn" type="button" data-action="garden-rename" data-id="${garden.id}" aria-label="שינוי שם" title="שינוי שם">${icon('pencil')}</button>
+                <button class="entry-icon-btn is-danger" type="button" data-action="garden-delete" data-id="${garden.id}" aria-label="מחיקה" title="מחיקה">${icon('trash-2')}</button>
             </div>
         </div>`).join('');
 }

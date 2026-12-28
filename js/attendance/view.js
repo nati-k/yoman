@@ -55,14 +55,14 @@ const validRange = (entryTime, exitTime) => !entryTime || !exitTime || entryTime
 
 function hoursLabel(day) {
     if (day.entryTime || day.exitTime) return `<span dir="ltr">${escapeHtml(day.entryTime || '—')}–${escapeHtml(day.exitTime || '—')}</span>`;
-    if (day.weekend && !day.hasOwnHours) return escapeHtml(day.weekend);
+    if (day.weekend && !day.hasOwnHours) return `<span class="visually-hidden">${escapeHtml(day.weekend)}</span>`;
     return 'הוספת שעות';
 }
 
 function dayMarkup(day) {
     const isWorkday = !day.weekend;
     const missing = isWorkday && !day.hasReports && !day.hasAbsences;
-    const classes = ['att-day', day.weekend ? 'is-weekend' : '', day.absences.length ? 'is-absence' : '', missing ? 'is-unreported' : ''].filter(Boolean).join(' ');
+    const classes = ['att-day', day.weekend ? 'is-weekend' : '', day.absences.length ? 'is-absence' : '', missing ? 'is-unreported' : '', day.hasReports ? 'is-reported' : ''].filter(Boolean).join(' ');
     const content = [
         day.gardens.length ? `<div class="att-gardens">${escapeHtml(day.gardens.join(', '))}</div>` : '',
         day.activities.length ? `<div class="att-activities">${escapeHtml(day.activities.join(', '))}</div>` : '',
@@ -73,7 +73,7 @@ function dayMarkup(day) {
     return `<div class="${classes}" data-date="${day.date}">
         <div class="att-date"><b>${day.day}</b><span>${WEEKDAYS[day.weekday]}</span></div>
         <div class="att-content">${content}</div>
-        <button type="button" class="att-hours${hasHours ? ' has-hours' : ''}${day.hasOwnHours ? ' is-own' : ''}" data-action="attendance-edit-day" data-date="${day.date}" aria-label="שעות ליום ${shortDate(day.date)}">${hoursLabel(day)}${icon('pencil')}</button>
+        <button type="button" class="att-hours${hasHours ? ' has-hours' : ''}${day.hasOwnHours ? ' is-own' : ''}" data-action="attendance-edit-day" data-date="${day.date}" aria-label="שעות ליום ${shortDate(day.date)}">${hasHours ? '' : icon('plus')}${hoursLabel(day)}${hasHours ? icon('pencil') : ''}</button>
     </div>`;
 }
 

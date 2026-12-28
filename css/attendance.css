@@ -11,24 +11,32 @@
 .att-absence-toggle input { width: 20px; height: 20px; margin: 0; accent-color: var(--pen); }
 .att-summary { margin: 0 2px 8px; }
 
-.att-days { display: flex; flex-direction: column; border: 1.5px solid var(--ink); border-radius: 9px 12px 10px 13px; background: var(--surface); overflow: hidden; }
-.att-day { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 12px; min-width: 0; min-height: 56px; border-top: 1px solid var(--line); }
-.att-day:first-child { border-top: 0; }
-.att-day.is-weekend { background: var(--surface-soft); color: var(--muted); }
-.att-day.is-absence { background: var(--primary-soft); }
-.att-day.is-unreported .att-content { opacity: .85; }
-.att-date { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
-.att-date b { font-size: 1.2rem; }
+.att-days { display: flex; flex-direction: column; gap: 6px; }
+.att-day { position: relative; display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 10px 8px 12px; min-width: 0; min-height: 60px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.att-day::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; width: 4px; background: transparent; }
+.att-day.is-reported::before { background: var(--primary); }
+.att-day.is-unreported::before { background: var(--pencil); opacity: .55; }
+.att-day.is-absence::before { background: var(--pen); }
+.att-day.is-weekend { min-height: 44px; padding-block: 0; background: transparent; border-color: transparent; color: var(--muted); }
+.att-day.is-weekend .att-date { flex-direction: row; gap: 6px; justify-content: center; }
+.att-day.is-weekend .att-date b { font-size: .95rem; font-weight: 600; }
+.att-date { display: flex; flex-direction: column; align-items: center; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.att-date b { font-size: 1.25rem; color: var(--text); }
+.att-day.is-weekend .att-date b { color: var(--muted); }
 .att-date span { font-size: .74rem; color: var(--muted); }
-.att-content { min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
-.att-gardens { font-weight: 700; }
+.att-content { min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; line-height: 1.45; }
+.att-gardens { font-weight: 700; color: var(--text); }
 .att-activities { font-size: .86rem; color: var(--muted); }
-.att-absence { font-size: .86rem; font-weight: 600; color: var(--pen); }
-.att-empty { font-size: .82rem; color: var(--pencil); font-style: italic; }
-.att-hours { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 10px; border: 1.5px dashed var(--line); border-radius: 7px 10px 8px 11px; background: transparent; color: var(--muted); font-size: .86rem; cursor: pointer; white-space: nowrap; }
-.att-hours.has-hours { border-style: solid; border-color: var(--ink); color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
-.att-hours.is-own { border-color: var(--pen); color: var(--pen); }
-.att-hours svg.icon { width: 14px; height: 14px; }
+.att-absence { font-size: .9rem; font-weight: 600; color: var(--pen); }
+.att-empty { font-size: .84rem; color: var(--muted); }
+.att-hours { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; min-width: 44px; justify-content: center; padding: 4px 10px; border: 0; border-radius: 10px; background: transparent; color: var(--pen); font: inherit; font-size: .84rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.att-hours:hover, .att-hours:focus-visible { background: var(--paper-dark); }
+.att-hours:focus-visible { outline: 2px solid var(--pen); outline-offset: 1px; }
+.att-hours.has-hours { background: var(--paper-dark); color: var(--text); font-variant-numeric: tabular-nums; }
+.att-hours.has-hours svg.icon { color: var(--muted); }
+.att-hours.is-own { background: var(--primary-soft); color: var(--pen); }
+.att-day.is-weekend .att-hours, .att-day.is-unreported .att-hours:not(.has-hours) { color: var(--muted); font-weight: 500; }
+#view-attendance .att-hours svg.icon { width: 14px; height: 14px; }
 
 @media (max-width: 720px) {
     .att-toolbar h2 { font-size: 1.4rem; }
@@ -37,6 +45,6 @@
     .att-controls .calendar-head { margin-bottom: 4px; }
     .att-summary { margin-bottom: 4px; }
     .att-controls .field-row, #att-day-form .field-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .att-day { grid-template-columns: 40px minmax(0, 1fr) auto; gap: 8px; padding: 6px 10px; }
+    .att-day { grid-template-columns: 40px minmax(0, 1fr) auto; gap: 8px; padding: 6px 6px 6px 10px; }
     .att-hours { padding: 4px 8px; font-size: .8rem; }
 }

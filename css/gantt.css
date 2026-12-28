@@ -6,11 +6,12 @@
 .gantt-actions .btn-secondary { display: inline-flex; align-items: center; gap: 6px; }
 .gantt-toolbar h2 { font-family: var(--hand); font-weight: 400; color: var(--pen); font-size: 1.9rem; line-height: 1.15; margin-bottom: 3px; transform: rotate(-.5deg); transform-origin: right; }
 #gantt-range { direction: ltr; text-align: right; }
-.gantt-weekbar { border-block: 1.5px solid var(--ink); padding: 14px 0; }
+.gantt-weekbar { border-block: 1px solid var(--line); padding: 12px 0; }
 .gantt-weekbar .field { width: 200px; }
 .gantt-weekbar .icon-btn { align-self: flex-end; margin-bottom: 3px; }
-.gantt-weekbar > .btn-secondary { align-self: flex-end; }
-.gantt-controls { flex-wrap: wrap; padding: 14px 0; }
+.gantt-weekbar > .btn-secondary, .gantt-weekbar > .btn-quiet { align-self: flex-end; margin-bottom: 1px; }
+.gantt-controls { flex-wrap: wrap; gap: 6px 10px; padding: 14px 0; }
+.gantt-actions { gap: 2px; }
 #gantt-status { font-size: .8rem; color: var(--muted); flex: 1; min-width: 120px; overflow-wrap: anywhere; }
 #gantt-status.is-error { color: var(--danger); }
 .gantt-days { display: none; }
@@ -26,11 +27,14 @@
 .gantt-day-head span { font-size: .65rem; color: var(--muted); }
 .gantt-day-body { height: 1152px; position: relative; }
 .gantt-slot { display: block; height: var(--slot-height); width: 100%; border: 0; border-bottom: 1px solid rgba(42,40,35,.1); background: transparent; cursor: pointer; }
-.gantt-slot.is-half-hour { background: transparent; border-bottom-color: rgba(42,40,35,.3); }
-.gantt-time.is-half-hour { border-bottom-color: rgba(42,40,35,.3); }
+.gantt-slot.is-half-hour { background: transparent; border-bottom-color: rgba(42,40,35,.18); }
+.gantt-slot.is-hour, .gantt-time.is-hour { border-top: 1px solid rgba(42,40,35,.32); }
+.gantt-time.is-half-hour { border-bottom-color: rgba(42,40,35,.18); }
 .gantt-slot:hover { background: rgba(244, 220, 114, .35); }
 .gantt-slot:focus-visible, .gantt-event-edit:focus-visible { outline: 2px solid var(--primary); outline-offset: -3px; }
-.gantt-time { height: var(--slot-height); padding: 5px 2px; border-bottom: 1px solid rgba(42,40,35,.1); font-size: .74rem; font-weight: 500; text-align: center; color: var(--pen); direction: ltr; }
+.gantt-time { height: var(--slot-height); padding: 5px 2px; border-bottom: 1px solid rgba(42,40,35,.1); font-size: .7rem; font-weight: 500; text-align: center; color: var(--muted); direction: ltr; font-variant-numeric: tabular-nums; }
+.gantt-time.is-quarter { color: transparent; }
+.gantt-time.is-hour { color: var(--pen); font-weight: 700; font-size: .76rem; }
 .gantt-event { position: absolute; padding: 2px; min-width: 0; z-index: 2; }
 .gantt-event-edit { width: 100%; height: 100%; border: 1.4px solid color-mix(in srgb, var(--event-color) 70%, #2a2823); border-radius: 5px 9px 6px 10px; background: color-mix(in srgb, var(--event-color) 55%, #fffdf8); box-shadow: 1px 2px 0 rgba(42,40,35,.18); color: var(--event-text); text-align: start; display: flex; flex-direction: column; gap: 2px; padding: 5px 5px 5px 40px; overflow: hidden; cursor: pointer; font: inherit; }
 .gantt-event-edit strong { font-size: .75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%; line-height: 1.25; flex-shrink: 0; }
