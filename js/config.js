@@ -55,7 +55,8 @@ export const STORAGE_KEYS = {
     lastGarden: 'yoman_last_garden',
     profile: 'yoman_profile',
     voice: 'yoman_voice',
-    account: 'yoman_account'
+    account: 'yoman_account',
+    attendanceNewSince: 'yoman_attendance_new_since'
 };
 
 export const UNDO_DELAY_MS = 5000;

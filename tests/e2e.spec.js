@@ -803,6 +803,18 @@ test('restores the home-screen viewport after returning without losing a draft',
   expect(Math.round(nav.y + nav.height)).toBe(await page.evaluate(() => window.innerHeight));
 });
 
+test('shows the attendance new badge for seven days after first opening the app', async ({ page }) => {
+  await openJournal(page, makeMockGoogle());
+  const badge = page.locator('[data-attendance-new]');
+  await expect(badge).toBeVisible();
+  expect(Number(await page.evaluate(() => localStorage.getItem('yoman_attendance_new_since')))).toBeGreaterThan(0);
+
+  await page.evaluate(() => localStorage.setItem('yoman_attendance_new_since', String(Date.now() - 8 * 24 * 60 * 60 * 1000)));
+  await page.reload();
+  await expect(page.locator('#app-screen')).toBeVisible();
+  await expect(badge).toBeHidden();
+});
+
 test('updates attendance hours for a reported day', { tag: '@cross-platform' }, async ({ page }, testInfo) => {
   const date = new Date();
   date.setDate(1);

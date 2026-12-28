@@ -49,6 +49,7 @@ main { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -
 .nav-btn.is-active::before { content: ""; position: absolute; top: 8px; width: 46px; height: 26px; background: var(--hl); border-radius: 48% 52% 45% 55% / 55% 45% 55% 45%; z-index: -1; opacity: .85; }
 .nav-ico { display: inline-flex; }
 .nav-ico svg.icon { width: 22px; height: 22px; }
+.nav-new { position: absolute; top: 2px; inset-inline-start: 4px; padding: 1px 5px; border-radius: 999px; background: var(--hl); color: var(--text); font-size: .58rem; line-height: 1.35; font-weight: 700; }
 
 /* Cards & typography */
 .card { padding: 0; margin-bottom: 18px; }
